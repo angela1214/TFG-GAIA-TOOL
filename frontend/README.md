@@ -5,7 +5,7 @@
 npm install
 ```
 
-### Compiles for development
+## Compiles for development
 ```
 npm run dev
 ```
