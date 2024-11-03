@@ -1,0 +1,8 @@
+:root {
+--primary: #98A869;
+}
+
+.buefy .navbar-item.is-active {
+background-color: var(--primary);
+color: white;
+}
