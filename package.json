@@ -1,0 +1,14 @@
+{
+    "name": "sustainability_audit_tool",
+    "version": "1.0.0",
+    "scripts": {
+        "start": "concurrently -n frontend,backend -c cyan,yellow \"npm run serve --prefix frontend\" \"npm run start --prefix backend\"",
+        "dev": "concurrently -n frontend,backend -c cyan,yellow \"npm run serve --prefix frontend\" \"npm run dev --prefix backend\""
+    },
+    "devDependencies": {
+        "concurrently": "^9.0.1"
+    },
+    "dependencies": {
+        "bulma": "^1.0.2"
+    }
+}
