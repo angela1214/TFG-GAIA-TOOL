@@ -2,6 +2,19 @@ CREATE DATABASE sat;
 
 USE sat;
 
+-- USER
+CREATE TABLE `user` (
+  `id` int NOT NULL AUTO_INCREMENT, -- Obligatorio
+  `username` varchar(50) NOT NULL, -- Obligatorio
+  `password` varchar(200) NOT NULL, -- Obligatorio
+  `name` varchar(50) NOT NULL, -- Obligatorio
+  `first_second_name` varchar(50) DEFAULT NULL,
+  `email` varchar(50) NOT NULL, -- Obligatorio
+  `rol` varchar(50) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE(`username`)
+);
+
 -- DIMENSION
 CREATE TABLE `dimension` (
   `id` int NOT NULL AUTO_INCREMENT, -- Obligatorio
@@ -75,20 +88,6 @@ CREATE TABLE `organisation` (
   PRIMARY KEY (`id`),
   UNIQUE(`name`)
 );
-
--- USER
-CREATE TABLE `user` (
-  `id` int NOT NULL AUTO_INCREMENT, -- Obligatorio
-  `username` varchar(50) NOT NULL, -- Obligatorio
-  `password` varchar(200) NOT NULL, -- Obligatorio
-  `name` varchar(50) NOT NULL, -- Obligatorio
-  `first_second_name` varchar(50) DEFAULT NULL,
-  `email` varchar(50) NOT NULL, -- Obligatorio
-  `rol` varchar(50) NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE(`username`)
-);
-
 
 -- AUDITORÍA
 -- CREATE TABLE auditoria(
