@@ -1,6 +1,6 @@
 <template>
     <div class="greetings">
-      <h1 class="blue">ABOUT</h1>
+      <h1 class="blue">BUSSINESS PROCESS</h1>
     </div>
   </template>
   

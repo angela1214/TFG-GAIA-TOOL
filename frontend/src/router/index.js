@@ -9,7 +9,7 @@ const router = new Router({
     mode: 'history',
     routes: [
         ...userRoutes,
-        //...organisationRoutes,
+        ...organisationRoutes,
         {
             path: '/:catchAll(.*)',
             redirect: '/welcome'

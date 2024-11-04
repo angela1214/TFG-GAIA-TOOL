@@ -1,6 +1,5 @@
 import WelcomeView from '../views/WelcomeView.vue';
 import LoginView from '../views/LoginView.vue';
-import AboutView from '../views/AboutView.vue';
 import HomeView from '../views/HomeView.vue';
 
 const userRoutes = [
