@@ -295,16 +295,6 @@ export default {
   margin-right: 10px;
 }
 
-.successfully-register {
-  margin-top: 100px;
-  margin-bottom: 50px;
-  margin-left: 300px;
-  margin-right: 300px;
-  font-size: 1.5rem;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-}
 
 .button-custom {
   margin-top: 25px;
@@ -317,10 +307,6 @@ export default {
     min-width: 600px !important;
   }
 
-  .successfully-register {
-    margin-left: 250px;
-    margin-right: 250px;
-  }
 }
 
 @media only screen and (max-width: 985px) {
@@ -328,10 +314,6 @@ export default {
     min-width: 600px !important;
   }
 
-  .successfully-register {
-    margin-left: 225px;
-    margin-right: 225px;
-  }
 }
 
 @media only screen and (max-width: 900px) {
@@ -339,30 +321,23 @@ export default {
     min-width: 500px !important;
   }
 
-  .successfully-register {
-    margin-left: 200px;
-    margin-right: 200px;
-  }
 }
 
 @media only screen and (max-width: 770px) {
 
-  .successfully-register {
-    margin-left: 150px;
-    margin-right: 150px;
-  }
 }
 
 @media only screen and (max-width: 670px) {
   .box {
     min-width: 400px !important;
   }
-  .successfully-register {
-    margin-left: 100px;
-    margin-right: 100px;
-  }
 }
 
+@media only screen and (max-width: 465px) {
+  #signup {
+    margin-top: 20px !important;
+  }
+}
 
 </style>
   

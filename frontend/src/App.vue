@@ -8,7 +8,7 @@
 
         <img class="img-logo" id="logo" src="./assets/images/logo.png" width="110" height="70" alt="Logo" @click="onLogo">
 
-        <b-button v-if="!isLogged" class="button-left" @click="onWelcome">
+        <b-button v-if="this.$route.path == '/login' || this.$route.path == '/signup'" class="button-left" @click="onWelcome">
           <b-icon class="icon-account" icon="mdi mdi-arrow-left" size="is-medium"></b-icon>
         </b-button>
 
@@ -17,51 +17,30 @@
         <b-button v-if="!isLogged" class="button-right" @click="onLogin">
           <b-icon  class="icon-account" icon="mdi mdi-account-circle-outline" size="is-medium"></b-icon>
         </b-button>
-
-        <b-dropdown v-else :triggers="['hover']" aria-role="list" >
-            <template #trigger>
-              <b-button class="button-right">
-                <b-icon class="icon-account" icon="mdi mdi-account-circle-outline" size="is-medium"></b-icon>
-              </b-button>
-            </template>
-            <b-dropdown-item aria-role="listitem">Perfil</b-dropdown-item>
-            <b-dropdown-item aria-role="listitem" @click="logout">Logout</b-dropdown-item>
-        </b-dropdown>
-
+        
+        <div class="bar-right" v-else>
+          <h1>
+            {{ this.name }}
+          </h1>
+          <b-dropdown class="custom-dropdown" aria-role="list" position="is-bottom-left" :mobile-modal=false>
+              <template #trigger>
+                <b-button class="button-right">
+                  <b-icon class="icon-account" icon="mdi mdi-account-circle-outline" size="is-medium"></b-icon>
+                </b-button>
+              </template>
+              <b-dropdown-item aria-role="listitem">Profile</b-dropdown-item>
+              <b-dropdown-item aria-role="listitem" @click="logout">Logout</b-dropdown-item>
+          </b-dropdown>
+        </div>
       </div>
     </header>
-
-    <main class="page">
-      <router-view @logged="afterLogin"></router-view>
+    <main class="page" v-if="!isLogged || this.$route.path == '/welcome'">
+      <router-view class="page" @logged="afterLogin"></router-view>
     </main>
-
-    <!--<main v-else>
-      <div v-if="isLogged">
-        <div id="main" class="row">
-          <nav class="sidebar column left">
-            <b-menu class="custom-menu">
-              <b-menu-list class="menu-list" label="Menu" expanded>
-                <router-link v-for="item in menuItems" 
-                  :key="item.path" 
-                  :to="item.path"
-                >
-                  <b-menu-item :label="item.label":active="is-active"></b-menu-item>
-                </router-link>
-              </b-menu-list>
-            </b-menu>
-          </nav>
-          <div class="column middle">
-            <main>
-              
-            </main>
-          </div>
-        </div> 
-      </div>
-      <div v-else>
-        
-      </div>
-    </main> -->
-    
+    <main class="page-rows" v-else>
+      <Menu />
+      <router-view class="page-rows" @logged="afterLogin"></router-view>
+    </main>
     <footer class="footer">
       <p>Footer</p>
     </footer>
@@ -72,8 +51,8 @@
 <script>
 import WelcomeView from './views/WelcomeView.vue';
 import HomeView from './views/HomeView.vue';
-import AboutView from './views/AboutView.vue';
 import LoginView from './views/LoginView.vue';
+import Menu from './components/Menu.vue';
 import { NavigationFailureType, isNavigationFailure } from 'vue-router';
 
 export default {
@@ -81,25 +60,19 @@ export default {
   data() {
     return {
       tittle: "SUSTAINABILITY AUDIT TOOL: TECHNOLOGICAL PLATAFORM FOR SUSTAINABILITY AUDIT'S MANAGEMENT",
-      url: null,
-      username: null,
-      name: null,
-      menuItems: [
-        { label: 'Home', path: '/home' },
-        { label: 'Organisations', path: '/organisation' },
-        { label: 'Business Process', path: '/businessProcess' },
-        { label: 'Audits', path: '/audits' },
-        { label: 'About us', path: '/about' },
-      ],
       token: '',
       isLogged: false,
+      mobile: false,
+      username: null,
+      name: null,
+      id: null,
     };
   },
   components: {
     WelcomeView,
     HomeView,
-    AboutView,
     LoginView,
+    Menu,
   },
   methods: {
     isMobile: function() {
@@ -112,6 +85,7 @@ export default {
       } else {
         this.tittle = "SUSTAINABILITY AUDIT TOOL: TECHNOLOGICAL PLATAFORM FOR SUSTAINABILITY AUDIT'S MANAGEMENT";
       }
+      this.mobile = this.isMobile();
     },
     manageError(error){
       if (isNavigationFailure(error, NavigationFailureType.redirected)) {
@@ -156,6 +130,9 @@ export default {
     },
     afterLogin: function() {
       this.isLogged = true;
+      this.name = localStorage.getItem("name");
+      this.username = localStorage.getItem("username");
+      this.id = localStorage.getItem("id");
     },
     isAuthenticated: function() {
       var token = localStorage.getItem("token");
@@ -178,6 +155,9 @@ export default {
   mounted() {
     window.addEventListener('resize', this.smallScreen);
     this.smallScreen();
+    this.name = localStorage.getItem("name");
+    this.username = localStorage.getItem("username");
+    this.id = localStorage.getItem("id");
     this.isAuthenticated();
   },
   beforeDestroy() {
@@ -187,7 +167,7 @@ export default {
 
 </script>
 
-<style >
+<style>
 
 #app {
   min-height: 100vh;
@@ -197,6 +177,13 @@ export default {
 
 .page {
   flex-grow: 1;
+  display: flex;
+  flex-direction: column; 
+}
+.page-rows {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: row; 
 }
 
 .footer {
@@ -220,9 +207,9 @@ export default {
 }
 
 .second-header {
-  display: grid;
-  grid-template-columns: auto auto;
+  display: flex;
   border-bottom: solid #98A869;
+  justify-content: space-between;
 }
 
 .header-left {
@@ -252,6 +239,28 @@ export default {
 
 .icon-account {
   padding-top: 20px !important;
+}
+
+.custom-dropdown:click {
+    display: block !important;
+}
+
+.dropdown-item {
+  padding-right: 1rem !important;
+}
+
+.dropdown-content {
+  margin-right: 0.5rem !important;
+  box-shadow: 0 0.5em 1em -0.125em rgba(10, 10, 10, 0.1), 0 0px 0 1px rgba(10, 10, 10, 0.15) !important;
+}
+
+.bar-right {
+  display: flex;
+  flex-direction: row !important;
+  h1 {
+    align-self: center;
+    margin-right: 25px;
+  }
 }
 
 
