@@ -1,9 +1,8 @@
 import Vue from 'vue';
 import App from './App.vue';
 import router from './router/index.js'; 
+import './assets/styles/styles.scss';
 import Buefy from 'buefy';
-import 'buefy/dist/buefy.css';
-import './assets/styles.css';
 import '@mdi/font/css/materialdesignicons.min.css';
 
 

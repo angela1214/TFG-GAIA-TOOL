@@ -11,8 +11,8 @@
     "@mdi/font": "^7.4.47",
     "@mdi/js": "^7.4.47",
     "axios": "^1.7.7",
-    "buefy": "^0.9.29",
-    "bulma": "^1.0.2",
+    "buefy": "^0.9.7",
+    "bulma": "^0.9.3",
     "core-js": "^3.8.3",
     "vue": "^2.6.14",
     "vue-router": "^3.5.2"
@@ -22,8 +22,8 @@
     "@babel/eslint-parser": "^7.12.16",
     "@vue/cli-plugin-babel": "~5.0.0",
     "@vue/cli-service": "~5.0.0",
-    "sass": "^1.80.3",
-    "sass-loader": "^16.0.2",
+    "sass": "^1.80.6",
+    "sass-loader": "^16.0.3",
     "vue-template-compiler": "^2.6.14"
   },
   "browserslist": [
