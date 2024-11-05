@@ -60,7 +60,6 @@ export default {
   data() {
     return {
       tittle: "SUSTAINABILITY AUDIT TOOL: TECHNOLOGICAL PLATAFORM FOR SUSTAINABILITY AUDIT'S MANAGEMENT",
-      token: '',
       isLogged: false,
       mobile: false,
       username: null,
@@ -74,7 +73,21 @@ export default {
     LoginView,
     Menu,
   },
+  watch: {
+    // Observamos la propiedad $route
+    '$route'() {
+      this.isLogged = this.isAuthenticated();
+      if(!this.isLogged){
+        this.removeLocalStorage();
+      }
+    }
+  },
   methods: {
+    removeLocalStorage: function() {
+      this.name = null;
+      this.username = null;
+      this.id = null;
+    },
     isMobile: function() {
       return window.innerWidth <= 465;
     },
@@ -142,23 +155,27 @@ export default {
         const expiration = payload.exp;
 
         if (!token || !expiration) {
-            this.isLogged = false;
+            return false;
         }
 
         const currentTime = Math.floor(Date.now() / 1000);
-        this.isLogged = currentTime < expiration;
+        return currentTime < expiration;
       } else {
-          this.isLogged = false;
+          return false;
       }
     }
   },
   mounted() {
     window.addEventListener('resize', this.smallScreen);
     this.smallScreen();
-    this.name = localStorage.getItem("name");
-    this.username = localStorage.getItem("username");
-    this.id = localStorage.getItem("id");
-    this.isAuthenticated();
+    this.isLogged = this.isAuthenticated();
+    if(!this.isLogged){
+      this.removeLocalStorage();
+    } else {
+      this.name = localStorage.getItem("name");
+      this.username = localStorage.getItem("username");
+      this.id = localStorage.getItem("id");
+    }
   },
   beforeDestroy() {
     window.removeEventListener('resize', this.smallScreen);
