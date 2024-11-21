@@ -15,6 +15,21 @@ CREATE TABLE `user` (
   UNIQUE(`username`)
 );
 
+-- ORGANISATION
+CREATE TABLE `organisation` (
+  `id` int NOT NULL AUTO_INCREMENT, -- Obligatorio
+  `name` varchar(50) NOT NULL, -- Obligatorio
+  `description` varchar(150) DEFAULT NULL,
+  `country` varchar(20) NOT NULL,
+  `sector` varchar(50) NOT NULL, -- Obligatorio
+  `rangeEmployees` varchar(20) DEFAULT NULL, -- Obligatorio?
+  `website` varchar(70) DEFAULT NULL,
+  `strObjetives` varchar(200) DEFAULT NULL, -- Obligatorio?
+  `industry` varchar(50) NOT NULL, -- Obligatorio
+  PRIMARY KEY (`id`),
+  UNIQUE(`name`)
+);
+
 -- DIMENSION
 CREATE TABLE `dimension` (
   `id` int NOT NULL AUTO_INCREMENT, -- Obligatorio
@@ -74,20 +89,6 @@ CREATE TABLE `indicator_businessProcess` (
 --                     WHERE `name` NOT IN (SELECT `process`
 --                                             FROM indicator_businessProcess)));
 
--- ORGANISATION
-CREATE TABLE `organisation` (
-  `id` int NOT NULL AUTO_INCREMENT, -- Obligatorio
-  `name` varchar(50) NOT NULL, -- Obligatorio
-  `description` varchar(150) DEFAULT NULL,
-  `country` varchar(20) NOT NULL,
-  `sector` varchar(50) NOT NULL, -- Obligatorio
-  `rangeEmployees` varchar(20) DEFAULT NULL, -- Obligatorio?
-  `website` varchar(70) DEFAULT NULL,
-  `strObjetives` varchar(200) DEFAULT NULL, -- Obligatorio?
-  `industry` varchar(50) NOT NULL, -- Obligatorio
-  PRIMARY KEY (`id`),
-  UNIQUE(`name`)
-);
 
 -- AUDITORÍA
 -- CREATE TABLE auditoria(

@@ -1,4 +1,5 @@
 <template>
+<section class="custom-section" v-if="!isMobile">
   <div class="grid-container">
     <div class="grid-item">
       <div class="custome-card" @click="onOrganisations">
@@ -43,6 +44,47 @@
       </div>
     </div>
   </div>
+</section>
+<section class="section" v-else>
+  <div class="grid-container">
+    <div class="grid-item">
+      <div class="mobile-card" @click="onOrganisations">
+        <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
+        <h1 class="title-card">GESTÍON DE ORGANIZACIONES</h1>
+      </div>
+    </div>
+    <div class="grid-item">
+      <div class="mobile-card" @click="onBusinessProcess">
+        <img class="img-card" id="img-businessprocess" src="../assets/images/businessprocess.png" width="50" height="50">
+        <h1 class="title-card">GESTÍON DE PROCESOS DE NEGOCIO</h1>
+      </div>
+    </div>
+    <div class="grid-item">
+      <div class="mobile-card">
+        <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
+        <h1 class="title-card">GESTÍON DE ORGANIZACIONES</h1>
+      </div>
+    </div>
+    <div class="grid-item">
+      <div class="mobile-card">
+        <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
+        <h1 class="title-card">GESTÍON DE ORGANIZACIONES</h1>
+      </div>
+    </div>
+    <div class="grid-item">
+      <div class="mobile-card">
+        <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
+        <h1 class="title-card">GESTÍON DE ORGANIZACIONES</h1>
+      </div>
+    </div>
+    <div class="grid-item">
+      <div class="mobile-card">
+        <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
+        <h1 class="title-card">GESTÍON DE ORGANIZACIONES</h1>
+      </div>
+    </div>
+  </div>
+</section>
 </template>
 
 <script>
@@ -51,8 +93,11 @@ export default {
   name: 'Home',
   data() {
     return {
-
+      isMobile: null,
     };
+  },
+  watch: {
+
   },
   components: {
 
@@ -63,13 +108,62 @@ export default {
     },
     onBusinessProcess: function() {
       this.$router.push("/businessProcess").catch((error)=>{this.manageError(error)});
+    },    
+    smallScreen: function() {
+      (window.innerWidth <=420) ? this.isMobile = true : this.isMobile = false;
     },
-  }
+  },
+  mounted() {
+    (window.innerWidth <=420) ? this.isMobile = true : this.isMobile = false;
+    window.addEventListener('resize', this.smallScreen);
+  },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.smallScreen);
+  },
 };
 
 </script>
 
 <style scoped>
+
+.section {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 1.5rem 1.5rem;
+}
+
+.mobile-card {
+  height: 80px;
+  min-width: 300px;
+  border-radius: 30px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: #d6dcc3;
+  box-shadow: 14px 14px 20px 0 rgba(20, 20, 20, 0.3);
+
+  padding: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-direction: row;
+  text-align: center;
+
+  .img-card {
+    padding-right: 15px;
+  }
+
+  .title-card {
+    padding-top: 5px;
+    font-size: 1rem;
+  }
+}
+
+.custom-section {
+  display: flex; 
+  flex: 1;
+}
 
 .grid-container {
   flex: 1;
@@ -84,7 +178,6 @@ export default {
   display: flex;
   justify-content: center;
   max-height: 379px;
-  max-width: 551px;
 }
 
 .custome-card {
@@ -102,6 +195,7 @@ export default {
   align-items: center;
   flex-direction: column;
   text-align: center;
+  min-height: 235px !important;
 
   .img-card {
     padding-top:5px;
@@ -118,10 +212,29 @@ export default {
 }
 
 .custome-card:hover {
-  /* Opcion 1 */
-  background-color: #f5f5f5; /* Solo background color al pasar por encima + borde (ademas, decidir si ese color esta bien o otro como este #f3f3f3da) */
+  background-color: #f5f5f5;
   border-color: #98A869;
-  /* Opcion 2 */
-  /* transform: translateY(-.5em);  Background color + traslacion del card + borde de color primario */
+  transform: translateY(-.5em); 
 }
+
+.mobile-card:hover {
+  background-color: #f5f5f5;
+  border-color: #98A869;
+  transform: translateY(-.5em); 
+}
+
+@media only screen and (max-width: 1565px) {
+  .grid-container {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+}
+
+@media only screen and (max-width: 900px) {
+  .grid-container {
+    grid-template-columns: repeat(1, 1fr);
+    grid-template-rows: auto auto auto auto;
+  }
+}
+
 </style>

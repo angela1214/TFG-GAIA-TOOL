@@ -333,7 +333,7 @@ export default {
   }
 }
 
-@media only screen and (max-width: 465px) {
+@media only screen and (max-width: 430px) {
   #signup {
     margin-top: 20px !important;
   }

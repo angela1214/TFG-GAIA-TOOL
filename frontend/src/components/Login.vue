@@ -225,7 +225,7 @@ export default {
   }
 }
 
-@media only screen and (max-width: 465px) {
+@media only screen and (max-width: 430px) {
   #login {
     margin-top: 20px !important;
   }

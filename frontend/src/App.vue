@@ -12,6 +12,10 @@
           <b-icon class="icon-account" icon="mdi mdi-arrow-left" size="is-medium"></b-icon>
         </b-button>
 
+        <b-button v-if="this.$route.path != '/welcome' && this.isLogged && this.isMobile" class="button-left" @click="onHome">
+          <b-icon class="icon-account" icon="mdi mdi-home" size="is-medium"></b-icon>
+        </b-button>
+
       </div>
       <div class="header-right">
         <b-button v-if="!isLogged" class="button-right" @click="onLogin">
@@ -61,7 +65,7 @@ export default {
     return {
       tittle: "SUSTAINABILITY AUDIT TOOL: TECHNOLOGICAL PLATAFORM FOR SUSTAINABILITY AUDIT'S MANAGEMENT",
       isLogged: false,
-      mobile: false,
+      isMobile: false,
       username: null,
       name: null,
       id: null,
@@ -88,8 +92,8 @@ export default {
       this.username = null;
       this.id = null;
     },
-    isMobile: function() {
-      return window.innerWidth <= 465;
+    mobileScreen: function() {
+      return window.innerWidth <= 420;
     },
     smallScreen: function() {
       // Change tittle
@@ -98,7 +102,7 @@ export default {
       } else {
         this.tittle = "SUSTAINABILITY AUDIT TOOL: TECHNOLOGICAL PLATAFORM FOR SUSTAINABILITY AUDIT'S MANAGEMENT";
       }
-      this.mobile = this.isMobile();
+      this.isMobile = this.mobileScreen();
     },
     manageError(error){
       if (isNavigationFailure(error, NavigationFailureType.redirected)) {
@@ -287,7 +291,7 @@ export default {
   }
 }
 
-@media only screen and (max-width: 465px) {
+@media only screen and (max-width: 430px) {
   .custom-title {
     text-align: center;
   }

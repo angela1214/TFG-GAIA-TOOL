@@ -1,13 +1,25 @@
 <template>
-  <section id="menu">
-    <div class="custom-menu">
+  <section v-if="!isMobile" id="menu">
+    <div 
+      :class=" (isSmall == true || wantSmall == true) ? 'collapsed-menu' : 'custom-menu'">
+      <b-button class="button-navigation" @click="wantSmall = !wantSmall">
+        <b-icon
+          class="custom-icon"
+          :icon="(isSmall == true || wantSmall == true) ?'mdi mdi-menu-close' : 'mdi mdi-menu-open'"
+          size="is-medium"
+        >
+        </b-icon>
+      </b-button>
       <b-menu>
-        <b-menu-list class="menu-list" label="Navigation">
+      <b-menu-list class="menu-list">
             <b-menu-item 
             class="custom-item"
             v-for="item in menuItems" 
             :active="selectedItem.label === item.label ? true : false"
-            :label="item.label" @click="selectItem(item)">
+            :label="(isSmall == true || wantSmall == true) ? '' : item.label" 
+            :icon="item.icon"
+            @click="selectItem(item)"
+            >
           </b-menu-item>
         </b-menu-list>
       </b-menu>
@@ -23,10 +35,13 @@ export default {
     return {
        selectedItem: { label: 'Home', path: '/home' },
        menuItems: [
-        { label: 'Home', path: '/home' },
-        { label: 'Organisations', path: '/organisation' },
-        { label: 'Business Process', path: '/businessProcess' },
+        { label: 'Home', path: '/home', icon: 'mdi mdi-home'},
+        { label: 'Organisations', path: '/organisation', icon: 'mdi mdi-office-building' },
+        { label: 'Business Process', path: '/businessProcess', icon: 'mdi mdi-handshake' },
       ],
+      isSmall: null,
+      wantSmall: false,
+      isMobile: null,
     };
   },
   watch: {
@@ -50,16 +65,26 @@ export default {
     selectItem(item) {
       this.selectedItem = item;
       this.$router.push(item.path).catch(()=>{});
-    }
+    },
+    smallScreen: function() {
+      (window.innerWidth <=710) ? this.isSmall = true : this.isSmall = false;
+      (window.innerWidth <=420) ? this.isMobile = true : this.isMobile = false;
+    },
   },
   mounted() {
     this.whatPath(this.$route.fullPath);
-  }
+    (window.innerWidth <=710) ? this.isSmall = true : this.isSmall = false;
+    (window.innerWidth <=420) ? this.isMobile = true : this.isMobile = false;
+    window.addEventListener('resize', this.smallScreen);
+  },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.smallScreen);
+  },
 };
 
 </script>
 
-<style scoped>
+<style>
 
 #menu{
   flex: 1;
@@ -73,6 +98,11 @@ export default {
 .custom-menu {
   flex: 1;
   min-width: 250px;
+  border-right: solid #98A869;
+}
+
+.collapsed-menu {
+  flex: 1;
   border-right: solid #98A869;
 }
 
@@ -92,5 +122,24 @@ export default {
   border-radius: 1px;
 }
 
+.custom-icon {
+  margin-left: 16px;
+  margin-top: 6px;
+}
+
+.button-navigation {
+  margin-left: 13px;
+  margin-top: 6px;
+  padding-bottom: 0px !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+@media only screen and (max-width: 710px) {
+ /* Colapsar */
+ .custom-menu {
+    min-width: 50px;
+ }
+}
 
 </style>
