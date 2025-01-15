@@ -100,7 +100,7 @@
               id="siteWeb"
               v-model="siteWeb"
               placeholder="Enter organization's site web" 
-              type="url"
+              type="text"
               icon="web"
               >
             </b-input>
