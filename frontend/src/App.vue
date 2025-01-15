@@ -207,8 +207,9 @@ export default {
   flex-direction: row; 
 }
 
+/* background-color: #98A869 !important; */
 .footer {
-  background-color: #98A869 !important;
+  background-color: #5ccb5f !important;
   color: white !important;
   text-align: center;
   font-size: 20px;
@@ -216,8 +217,9 @@ export default {
   padding: 0px !important;
 }
 
+/* background-color: #98A869; */
 .first-header {
-  background-color: #98A869;
+  background-color: #5ccb5f;
   padding: 5px;
   padding-left: 10px;
 }
@@ -227,9 +229,11 @@ export default {
   font-size: 1.3rem !important;
 }
 
+
+/* border-bottom: solid #98A869; */
 .second-header {
   display: flex;
-  border-bottom: solid #98A869;
+  border-bottom: solid #5ccb5f;
   justify-content: space-between;
 }
 

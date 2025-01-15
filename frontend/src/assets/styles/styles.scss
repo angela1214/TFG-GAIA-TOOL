@@ -2,7 +2,8 @@
 @import "~bulma/sass/utilities/_all";
 
 // Set your colors
-$primary: #a2b178;
+//$primary: #a2b178;
+$primary: #5ccb5f;
 $primary-light: findLightColor($primary);
 $primary-dark: findDarkColor($primary);
 $primary-invert: findColorInvert($primary);
