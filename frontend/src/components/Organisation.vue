@@ -271,9 +271,8 @@ export default {
   width: 100%;
 }
 
-// background-color: #98A869 !important;
 .add-button{
-  background-color: #5ccb5f !important;
+  background-color: #98A869 !important;
   color: white !important;
   width: fit-content;
   align-self: flex-start;

@@ -95,17 +95,15 @@ export default {
 }
 
 
-/* border-right: solid #98A869; */
 .custom-menu {
   flex: 1;
   min-width: 250px;
-  border-right: solid #5ccb5f;
+  border-right: solid #98A869;
 }
 
-/* border-right: solid #98A869; */
 .collapsed-menu {
   flex: 1;
-  border-right: solid #5ccb5f;
+  border-right: solid #98A869;
 }
 
 
