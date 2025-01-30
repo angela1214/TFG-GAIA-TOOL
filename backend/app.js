@@ -6,17 +6,14 @@ var logger = require('morgan');               // Middleware para registrar solic
 var cors = require('cors');
 
 // Rutas
-var userRouter = require('./router/user');
-
-var businessRouter = require('./router/businessProcess');
-var dimensionsRouter = require('./router/dimension');
-var indicatorsRouter = require('./router/indicator');
-
+var userRouter = require('./src/router/user');
+var organizationRouter = require('./src/router/organization');
 
 // Inicializa la aplicación Express
 var app = express();
 
-app.set('port', process.env.PORT || 3000);
+// Configuración del puerto (backend)
+app.set('port', process.env.BACKEND_PORT || 3000);
 
 // Configuración de middleware
 app.use(logger('dev')); // Registra solicitudes en modo desarrollo
@@ -24,7 +21,7 @@ app.use(express.json()); // Analiza cuerpos de solicitudes JSON
 app.use(express.urlencoded({ extended: false })); // Analiza cuerpos de solicitudes URL-encoded
 app.use(cookieParser()); // Habilita el análisis de cookies
 
-app.use(express.static(path.join(__dirname, '../public'))); // Sirve archivos estáticos desde la carpeta 'public'
+app.use(express.static(path.join(__dirname, './public'))); // Sirve archivos estáticos desde la carpeta 'public'
 
 // Configuración de rutas
 app.use(cors({
@@ -33,10 +30,7 @@ app.use(cors({
 }));
 
 app.use(userRouter);
-// app.use('/api/home', isAuthenticated, homeRouter); // Rutas para la página de home
-// app.use('/api/businessProcess', isAuthenticated, businessRouter); // Rutas para la página de proceso de negocio
-// app.use('/api/dimensions', isAuthenticated, dimensionsRouter); // Rutas para la página de dimensiones
-// app.use('/api/indicators', isAuthenticated, indicatorsRouter); // Rutas para la página de indicadores
+app.use(organizationRouter);
 
 app.get("/api/v1", (req, res) => {
   res.json({ message: "Hola desde el servidor!" });

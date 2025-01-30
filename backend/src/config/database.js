@@ -29,7 +29,7 @@ pool.getConnection((err, connection) => {
 
 
 
-// No tengo claro para que sirve??????
+// Actualiza de forma repetitiva en intervalos de tiempo definidos (revisar porque no maneja los errores si por ejemplo se desconecta la BD)
 setInterval(() => {
     pool.query("UPDATE auditoria a SET a.finalizada = ?, a.abierta = ? WHERE a.fechafin < CURDATE() AND a.finalizada = ?", [true, false, false], (error, results, fields) => {
       if (error) throw error;

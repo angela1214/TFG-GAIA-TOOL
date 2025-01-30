@@ -1,20 +1,40 @@
-const pool = require("./database");
+const pool = require("../config/database");
 
 async function add(user) {
   try {
-    const [result] = await pool.promise().query("INSERT INTO user (name, first_second_name, username, password, email, rol) VALUES (?,?,?,?,?,?)",
+    const [result] = await pool.promise().query("INSERT INTO user (username, password, name, first_second_name, email) VALUES (?,?,?,?,?)",
     [
-      user.name,
-      user.lastname,
       user.username,
       user.password,
+      user.name,
+      user.lastname,
       user.email,
-      'normal_user'
     ]
     );
     return result.insertId;
   } catch (error) {
     throw(error);
+  }
+}
+
+async function update(id, user) {
+  try {
+    const [result] = await pool.promise().query(
+      "UPDATE user SET username = ?, password = ?, name = ?, first_second_name = ?, email = ? WHERE id = ?",
+      [user.username, user.password, user.name, user.lastname, user.email, id]
+    );
+    return result.affectedRows > 0;
+  } catch (error) {
+    throw error;
+  }
+}
+
+async function remove(id) {
+  try {
+    const [result] = await pool.promise().query("DELETE FROM user WHERE id = ?", [id]);
+    return result.affectedRows > 0;
+  } catch (error) {
+    throw error;
   }
 }
 
@@ -45,20 +65,10 @@ async function getAllUsers() {
   }
 }
 
-// No me parece necesario
-// async function getId(name) {
-//   try {
-//     var user = await pool.promise().query("SELECT id FROM user a WHERE a.username = ?", name);
-//     return user[0][0].id; 
-//   } catch (error) {
-//     throw(error);
-//   }
-// }
-
-
-// NECESARIO AÑADIR UPDATE Y REMOVE, se ha quitado getId
 module.exports = { 
-  add, 
+  add,
+  update,
+  remove,
   getByUsername, 
   getById, 
   getAllUsers 

@@ -4,35 +4,36 @@ USE sat;
 
 -- USER
 CREATE TABLE `user` (
-  `id` int NOT NULL AUTO_INCREMENT, -- Obligatorio
+  `id` int NOT NULL AUTO_INCREMENT,
   `username` varchar(50) NOT NULL, -- Obligatorio
   `password` varchar(200) NOT NULL, -- Obligatorio
   `name` varchar(50) NOT NULL, -- Obligatorio
   `first_second_name` varchar(50) DEFAULT NULL,
   `email` varchar(50) NOT NULL, -- Obligatorio
-  `rol` varchar(50) NOT NULL,
+  -- `rol` varchar(50) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE(`username`)
 );
 
--- ORGANISATION
-CREATE TABLE `organisation` (
-  `id` int NOT NULL AUTO_INCREMENT, -- Obligatorio
+-- ORGANIZATION
+CREATE TABLE `organization` (
+  `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(50) NOT NULL, -- Obligatorio
-  `description` varchar(150) DEFAULT NULL,
-  `country` varchar(20) NOT NULL,
+  `description` varchar(200) DEFAULT NULL,
+  `country` varchar(20) NOT NULL, -- Obligatorio
   `sector` varchar(50) NOT NULL, -- Obligatorio
-  `rangeEmployees` varchar(20) DEFAULT NULL, -- Obligatorio?
-  `website` varchar(70) DEFAULT NULL,
-  `strObjetives` varchar(200) DEFAULT NULL, -- Obligatorio?
-  `industry` varchar(50) NOT NULL, -- Obligatorio
+  `rangeEmployees` varchar(50) DEFAULT NULL,
+  `website` varchar(70) NOT NULL, -- Obligatorio
+  `goals` varchar(1000) NOT NULL, -- Obligatorio
+  `factors` varchar(1000) NOT NULL, -- Obligatorio
   PRIMARY KEY (`id`),
-  UNIQUE(`name`)
+  `owner` int, -- Obligatorio
+  FOREIGN KEY (`owner`) REFERENCES user(`id`)
 );
 
 -- DIMENSION
 CREATE TABLE `dimension` (
-  `id` int NOT NULL AUTO_INCREMENT, -- Obligatorio
+  `id` int NOT NULL DEFAULT (UUID()), -- Obligatorio
   `name` varchar(50) NOT NULL, -- Obligatorio
   UNIQUE (`name`), -- Asegura que el nombre sea único
   PRIMARY KEY (`id`) -- Clave primaria
@@ -40,7 +41,7 @@ CREATE TABLE `dimension` (
 
 -- CRITICAL FACTOR
 CREATE TABLE `criticalfactor` (
-  `id` int NOT NULL AUTO_INCREMENT, -- Obligatorio
+  `id` int NOT NULL DEFAULT (UUID()), -- Obligatorio
   `name` varchar(50) NOT NULL, -- Obligatorio
   `dimension` varchar(50) NOT NULL, -- Obligatorio
   PRIMARY KEY (`id`),
@@ -50,7 +51,7 @@ CREATE TABLE `criticalfactor` (
 
 -- INDICATOR
 CREATE TABLE `indicator` (
-  `id` int NOT NULL AUTO_INCREMENT, -- Obligatorio
+  `id` int NOT NULL DEFAULT (UUID()), -- Obligatorio
   `name` varchar(50) NOT NULL, -- Obligatorio
   `formula` varchar(150) NOT NULL,-- Obligatorio
   `objetive` varchar(70) NOT NULL,
@@ -65,7 +66,7 @@ CREATE TABLE `indicator` (
 
 -- BUSINESS PROCESS
 CREATE TABLE `businessProcess` (
-  `id` int NOT NULL AUTO_INCREMENT, -- Obligatorio
+  `id` int NOT NULL DEFAULT (UUID()), -- Obligatorio
   `name` varchar(50) NOT NULL, -- Obligatorio
   `description` varchar(150) DEFAULT NULL,
   `type` varchar(50) NOT NULL, -- Obligatorio
@@ -92,7 +93,7 @@ CREATE TABLE `indicator_businessProcess` (
 
 -- AUDITORÍA
 -- CREATE TABLE auditoria(
---     id INT(11) NOT NULL PRIMARY KEY AUTO_INCREMENT,
+--     id INT(11) NOT NULL PRIMARY KEY DEFAULT (UUID()),
 --     nombre VARCHAR(50) NOT NULL,
 --     descripcion VARCHAR(150), 
 --     fechainicio DATE NOT NULL,
