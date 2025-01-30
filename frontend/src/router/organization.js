@@ -1,12 +1,12 @@
 import BusinessProcessView from '../views/BusinessProcessView.vue';
-import OrganisationView from '..//views/OrganisationView.vue';
+import OrganizationView from '..//views/OrganizationView.vue';
 
 
-const organisationRoutes = [
+const organizationRoutes = [
     { 
-        path: '/organisation', 
-        name: 'Organisation',
-        component: OrganisationView ,
+        path: '/organization', 
+        name: 'Organization',
+        component: OrganizationView ,
         meta: { requiresAuth: true }
     }, 
     { 
@@ -17,4 +17,4 @@ const organisationRoutes = [
     }, 
 ];
 
-export default organisationRoutes;
+export default organizationRoutes;

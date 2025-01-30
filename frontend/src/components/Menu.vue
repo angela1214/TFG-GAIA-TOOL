@@ -1,11 +1,11 @@
 <template>
-  <section v-if="!isMobile" id="menu">
+  <section v-if="!isMobile" id="menu" :class="menuClass">
     <div 
-      :class=" (isSmall == true || wantSmall == true) ? 'collapsed-menu' : 'custom-menu'">
+      :class=" isCollapsed ? 'collapsed-menu' : 'custom-menu'">
       <b-button class="button-navigation" @click="wantSmall = !wantSmall">
         <b-icon
           class="custom-icon"
-          :icon="(isSmall == true || wantSmall == true) ?'mdi mdi-menu-close' : 'mdi mdi-menu-open'"
+          :icon="isCollapsed ?'mdi mdi-menu-close' : 'mdi mdi-menu-open'"
           size="is-medium"
         >
         </b-icon>
@@ -16,7 +16,7 @@
             class="custom-item"
             v-for="item in menuItems" 
             :active="selectedItem.label === item.label ? true : false"
-            :label="(isSmall == true || wantSmall == true) ? '' : item.label" 
+            :label="isCollapsed ? '' : item.label" 
             :icon="item.icon"
             @click="selectItem(item)"
             >
@@ -36,7 +36,7 @@ export default {
        selectedItem: { label: 'Home', path: '/home' },
        menuItems: [
         { label: 'Home', path: '/home', icon: 'mdi mdi-home'},
-        { label: 'Organisations', path: '/organisation', icon: 'mdi mdi-office-building' },
+        { label: 'Organizations', path: '/organization', icon: 'mdi mdi-office-building' },
         { label: 'Business Process', path: '/businessProcess', icon: 'mdi mdi-handshake' },
       ],
       isSmall: null,
@@ -52,12 +52,20 @@ export default {
   components: {
 
   },
+  computed: {
+    isCollapsed() {
+      return (this.isSmall == true || this.wantSmall == true);
+    },
+    menuClass() {
+      return this.isCollapsed ? 'collapsed-menu' : 'custom-menu';
+    }
+  },
   methods: {
     whatPath: function(path) {
       if(path == '/home'){
         this.selectedItem = { label: 'Home', path: '/home' };
-      } else if(path == '/organisation'){
-        this.selectedItem = { label: 'Organisations', path: '/organisation' };
+      } else if(path == '/organization'){
+        this.selectedItem = { label: 'Organizations', path: '/organization' };
       } else if (path == '/businessProcess'){
         this.selectedItem = { label: 'Business Process', path: '/businessProcess' };
       }
@@ -90,20 +98,19 @@ export default {
   flex: 1;
   display: flex;
   flex-direction: row;
-
-  max-width: 250px;
+  border-right: solid #98A869;
 }
 
 
 .custom-menu {
-  flex: 1;
-  min-width: 250px;
-  border-right: solid #98A869;
+  width: 250px;
+  max-width: 250px;
+
 }
 
 .collapsed-menu {
-  flex: 1;
-  border-right: solid #98A869;
+  width: 67px !important;
+  max-width: 67px !important;
 }
 
 

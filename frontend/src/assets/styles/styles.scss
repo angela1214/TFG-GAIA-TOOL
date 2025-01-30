@@ -1,6 +1,8 @@
 // Import Bulma's core
 @import "~bulma/sass/utilities/_all";
 
+$table-sticky-header-height: 550px !important;
+
 // Set your colors
 $primary: #a2b178;
 $primary-light: findLightColor($primary);

@@ -100,7 +100,7 @@ export default {
       // Comprobar si ya existe el usuario
       try {
         const response = await axios.get('http://localhost:3000/allUsers');
-        response.data.filter(user => {
+        response.data.users.forEach(user => {
           if (user.username == this.username) {
             error=false;
             message='';

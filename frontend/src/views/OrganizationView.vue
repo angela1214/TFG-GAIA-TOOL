@@ -1,16 +1,16 @@
 <template>
   <div>
-    <Organisation />
+    <Organization />
   </div>
 </template>
 
 <script>
-import Organisation from "/src/components/Organisation.vue";
+import Organization from "/src/components/Organization.vue";
 
 export default {
-  name: "OrganisationView",
+  name: "OrganizationView",
   components: {
-    Organisation
+    Organization
   }
 };
 </script>

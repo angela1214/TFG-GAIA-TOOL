@@ -242,10 +242,10 @@ export default {
     handleRegister: async function() {
       try {
         const response = await axios.post('http://localhost:3000/signup', {
-          name: this.name,
-          lastname: this.lastname,
           username: this.username,
           password: this.password,
+          name: this.name,
+          lastname: this.lastname,
           email: this.email,
         });
         this.isLoading = false;

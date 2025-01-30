@@ -1,7 +1,7 @@
 import Vue from 'vue';
 import Router from 'vue-router';
 import userRoutes from './user';
-import organisationRoutes from './organisation';
+import organizationRoutes from './organization';
 
 Vue.use(Router);
 
@@ -9,7 +9,7 @@ const router = new Router({
     mode: 'history',
     routes: [
         ...userRoutes,
-        ...organisationRoutes,
+        ...organizationRoutes,
         {
             path: '/:catchAll(.*)',
             redirect: '/welcome'

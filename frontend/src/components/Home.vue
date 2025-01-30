@@ -2,7 +2,7 @@
 <section class="custom-section" v-if="!isMobile">
   <div class="grid-container">
     <div class="grid-item">
-      <div class="custome-card" @click="onOrganisations">
+      <div class="custome-card" @click="onOrganizations">
         <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
         <h1 class="title-card">GESTÍON DE ORGANIZACIONES</h1>
         <p class="description-card">Gestionar los datos de las organizaciones que serán evaluadas durante el proceso de auditoría.</p>
@@ -48,7 +48,7 @@
 <section class="section" v-else>
   <div class="grid-container">
     <div class="grid-item">
-      <div class="mobile-card" @click="onOrganisations">
+      <div class="mobile-card" @click="onOrganizations">
         <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
         <h1 class="title-card">GESTÍON DE ORGANIZACIONES</h1>
       </div>
@@ -103,8 +103,8 @@ export default {
 
   },
   methods: {
-    onOrganisations: function() {
-      this.$router.push("/organisation").catch((error)=>{this.manageError(error)});
+    onOrganizations: function() {
+      this.$router.push("/organization").catch((error)=>{this.manageError(error)});
     },
     onBusinessProcess: function() {
       this.$router.push("/businessProcess").catch((error)=>{this.manageError(error)});
@@ -177,12 +177,10 @@ export default {
 .grid-item {
   display: flex;
   justify-content: center;
-  max-height: 379px;
 }
 
 .custome-card {
   flex: 1;
-  min-height: 70%;
   align-self: center;
   border-radius: 30px;
   border-width: 1px;
