@@ -6,8 +6,9 @@ var logger = require('morgan');               // Middleware para registrar solic
 var cors = require('cors');
 
 // Rutas
-var userRouter = require('./src/router/user');
-var organizationRouter = require('./src/router/organization');
+var usersRouter = require('./src/router/users');
+var organizationsRouter = require('./src/router/organizations');
+var indicatorsRouter = require('./src/router/indicators');
 
 // Inicializa la aplicación Express
 var app = express();
@@ -29,8 +30,9 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
 }));
 
-app.use(userRouter);
-app.use(organizationRouter);
+app.use(usersRouter);
+app.use(organizationsRouter);
+app.use(indicatorsRouter);
 
 app.get("/api/v1", (req, res) => {
   res.json({ message: "Hola desde el servidor!" });
