@@ -1,53 +1,61 @@
-CREATE DATABASE sat;
+DROP DATABASE app;
 
-USE sat;
+CREATE DATABASE app;
+
+USE app;
 
 -- USER
 CREATE TABLE `user` (
-  `id` int NOT NULL AUTO_INCREMENT,
+  `id` SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `username` varchar(50) NOT NULL, -- Obligatorio
   `password` varchar(200) NOT NULL, -- Obligatorio
   `name` varchar(50) NOT NULL, -- Obligatorio
   `first_second_name` varchar(50) DEFAULT NULL,
   `email` varchar(50) NOT NULL, -- Obligatorio
-  -- `rol` varchar(50) NOT NULL,
+  `role` varchar(50) NOT NULL, -- Obligatorio
   PRIMARY KEY (`id`),
   UNIQUE(`username`)
 );
 
+INSERT INTO user (username, password, name, first_second_name, email, role) 
+  VALUES ('Administrator', 'admin1', 'Angela', 'Poyatos Gómez', 'angelapoyatosgomez@gmail.com', 'admin');
+
 -- ORGANIZATION
 CREATE TABLE `organization` (
-  `id` int NOT NULL AUTO_INCREMENT,
+  `id` SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` varchar(50) NOT NULL, -- Obligatorio
   `description` varchar(200) DEFAULT NULL,
   `country` varchar(20) NOT NULL, -- Obligatorio
   `sector` varchar(50) NOT NULL, -- Obligatorio
   `rangeEmployees` varchar(50) DEFAULT NULL,
-  `website` varchar(70) NOT NULL, -- Obligatorio
+  `website` varchar(200) NOT NULL, -- Obligatorio
   `goals` varchar(1000) NOT NULL, -- Obligatorio
   `factors` varchar(1000) NOT NULL, -- Obligatorio
-  PRIMARY KEY (`id`),
-  `owner` int, -- Obligatorio
-  FOREIGN KEY (`owner`) REFERENCES user(`id`)
+  PRIMARY KEY (`id`)
 );
 
--- DIMENSION
-CREATE TABLE `dimension` (
-  `id` int NOT NULL DEFAULT (UUID()), -- Obligatorio
-  `name` varchar(50) NOT NULL, -- Obligatorio
-  UNIQUE (`name`), -- Asegura que el nombre sea único
-  PRIMARY KEY (`id`) -- Clave primaria
-);
+
+
+
+
+
+
+
+
+
+
+
+
 
 -- CRITICAL FACTOR
-CREATE TABLE `criticalfactor` (
-  `id` int NOT NULL DEFAULT (UUID()), -- Obligatorio
-  `name` varchar(50) NOT NULL, -- Obligatorio
-  `dimension` varchar(50) NOT NULL, -- Obligatorio
-  PRIMARY KEY (`id`),
-  UNIQUE(`name`),
-  CONSTRAINT fk_dimension FOREIGN KEY (`dimension`) REFERENCES dimension(`name`) ON DELETE CASCADE ON UPDATE CASCADE
-);
+-- CREATE TABLE `criticalfactor` (
+--   `id` int NOT NULL DEFAULT (UUID()), -- Obligatorio
+--   `name` varchar(50) NOT NULL, -- Obligatorio
+--   `dimension` varchar(50) NOT NULL, -- Obligatorio
+--   PRIMARY KEY (`id`),
+--   UNIQUE(`name`),
+--   CONSTRAINT fk_dimension FOREIGN KEY (`dimension`) REFERENCES dimension(`name`) ON DELETE CASCADE ON UPDATE CASCADE
+-- );
 
 -- INDICATOR
 CREATE TABLE `indicator` (
@@ -65,25 +73,25 @@ CREATE TABLE `indicator` (
 );
 
 -- BUSINESS PROCESS
-CREATE TABLE `businessProcess` (
-  `id` int NOT NULL DEFAULT (UUID()), -- Obligatorio
-  `name` varchar(50) NOT NULL, -- Obligatorio
-  `description` varchar(150) DEFAULT NULL,
-  `type` varchar(50) NOT NULL, -- Obligatorio
-  `map` blob,
-  `responsible` varchar(50) DEFAULT NULL, -- Obligatorio?
-  PRIMARY KEY (`id`),
-  UNIQUE (`name`)
-);
+-- CREATE TABLE `businessProcess` (
+--   `id` int NOT NULL DEFAULT (UUID()), -- Obligatorio
+--   `name` varchar(50) NOT NULL, -- Obligatorio
+--   `description` varchar(150) DEFAULT NULL,
+--   `type` varchar(50) NOT NULL, -- Obligatorio
+--   `map` blob,
+--   `responsible` varchar(50) DEFAULT NULL, -- Obligatorio?
+--   PRIMARY KEY (`id`),
+--   UNIQUE (`name`)
+-- );
 
--- RELATION: INDICATOR - BUSINESS PROCESS
-CREATE TABLE `indicator_businessProcess` (
-  `indicator` varchar(50) NOT NULL, -- Obligatorio
-  `process` varchar(150) NOT NULL, -- Obligatorio
-  CONSTRAINT fk_indicator FOREIGN KEY (`indicator`) REFERENCES indicator(`name`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES businessProcess(`name`) ON DELETE CASCADE ON UPDATE CASCADE,
-  PRIMARY KEY (`indicator`, `process`)
-);
+-- -- RELATION: INDICATOR - BUSINESS PROCESS
+-- CREATE TABLE `indicator_businessProcess` (
+--   `indicator` varchar(50) NOT NULL, -- Obligatorio
+--   `process` varchar(150) NOT NULL, -- Obligatorio
+--   CONSTRAINT fk_indicator FOREIGN KEY (`indicator`) REFERENCES indicator(`name`) ON DELETE CASCADE ON UPDATE CASCADE,
+--   CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES businessProcess(`name`) ON DELETE CASCADE ON UPDATE CASCADE,
+--   PRIMARY KEY (`indicator`, `process`)
+-- );
 
 -- CREATE ASSERTION RI_process_has_indicator
 -- CHECK (NOT EXISTS (SELECT * FROM businessProcess
