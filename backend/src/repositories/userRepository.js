@@ -1,14 +1,15 @@
-const pool = require("../config/database");
+const pool = require("../config/databaseApp");
 
 async function add(user) {
   try {
-    const [result] = await pool.promise().query("INSERT INTO user (username, password, name, first_second_name, email) VALUES (?,?,?,?,?)",
+    const [result] = await pool.promise().query("INSERT INTO user (username, password, name, first_second_name, email, role) VALUES (?,?,?,?,?,?)",
     [
       user.username,
       user.password,
       user.name,
       user.lastname,
       user.email,
+      user.role,
     ]
     );
     return result.insertId;
@@ -17,11 +18,11 @@ async function add(user) {
   }
 }
 
-async function update(id, user) {
+async function update(user){
   try {
     const [result] = await pool.promise().query(
-      "UPDATE user SET username = ?, password = ?, name = ?, first_second_name = ?, email = ? WHERE id = ?",
-      [user.username, user.password, user.name, user.lastname, user.email, id]
+      "UPDATE user SET username = ?, password = ?, name = ?, first_second_name = ?, email = ?, role = ? WHERE id = ?",
+      [user.username, user.password, user.name, user.lastname, user.email, user.role, user.id]
     );
     return result.affectedRows > 0;
   } catch (error) {

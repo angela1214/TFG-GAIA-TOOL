@@ -1,18 +1,17 @@
-const pool = require("../config/database");
+const pool = require("../config/databaseApp");
 
-async function add(organizacion, user_id) {
+async function add(organization) {
   try {
-    const [result] = await pool.promise().query("INSERT INTO organization (name, description, country, sector, rangeEmployees, website, goals, factors, owner) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    const [result] = await pool.promise().query("INSERT INTO organization (name, description, country, sector, rangeEmployees, website, goals, factors) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         [
-          organizacion.name,            
-          organizacion.description,     
-          organizacion.country,         
-          organizacion.sector,          
-          organizacion.rangeEmployees,  
-          organizacion.website,         
-          organizacion.goals,  
-          organizacion.factors,       
-          user_id          
+          organization.name,            
+          organization.description,     
+          organization.country,         
+          organization.sector,          
+          organization.rangeEmployees,  
+          organization.website,         
+          organization.goals,  
+          organization.factors,
         ]
       );
       return result.insertId;
@@ -21,10 +20,32 @@ async function add(organizacion, user_id) {
   }
 }
 
+async function update(organization) {
+  try {
+    let updated = await pool.promise().query(
+      "UPDATE organization SET name = ?, description = ?, country = ?, sector = ?, rangeEmployees = ?, website = ?, goals = ?, factors = ? WHERE id = ?",
+      [
+        organization.name,
+        organization.description,
+        organization.country,
+        organization.sector,          
+        organization.rangeEmployees,  
+        organization.website,         
+        organization.goals,  
+        organization.factors,
+        organization.id
+      ]
+    );
+    return updated[0];
+  } catch (error) {
+    throw error;
+  }
+}
+
 // async function get(nombre) {
 //   try {
-//     var organizacion = await pool.promise().query("SELECT * FROM organizacion o WHERE o.nombre = ?", nombre);
-//     return organizacion[0][0]; 
+//     var organization = await pool.promise().query("SELECT * FROM organization o WHERE o.nombre = ?", nombre);
+//     return organization[0][0]; 
 //   } catch (error) {
 //     throw(error);
 //   }
@@ -32,16 +53,16 @@ async function add(organizacion, user_id) {
 
 // async function getId(nombre) {
 //   try {
-//     var organizacion = await pool.promise().query("SELECT id FROM organizacion o WHERE o.nombre = ?", nombre);
-//     return organizacion[0][0].id; 
+//     var organization = await pool.promise().query("SELECT id FROM organization o WHERE o.nombre = ?", nombre);
+//     return organization[0][0].id; 
 //   } catch (error) {
 //     throw(error);
 //   }
 // }
 
-async function getByName(name, owner) {
+async function getByName(name) {
   try {
-    var org = await pool.promise().query("SELECT * FROM organization WHERE owner = ? and name = ?", [owner, name]);
+    var org = await pool.promise().query("SELECT * FROM organization WHERE name = ?", [name]);
     return org[0][0]; 
   } catch (error) {
     throw(error);
@@ -57,45 +78,29 @@ async function getById(id) {
   }
 }
 
-async function getAll(owner) {
+async function getAll() {
   try {
-    var org = await pool.promise().query("SELECT * FROM organization WHERE owner = ?", owner);
+    var org = await pool.promise().query("SELECT * FROM organization");
     return org[0]; 
   } catch (error) {
     throw(error);
   }
 }
 
-// async function remove(nombre) {
-//   try {
-//     let eliminar = await pool.promise().query("DELETE FROM organizacion WHERE nombre = ?", nombre);
-//     return eliminar; 
-//   } catch (error) {
-//     throw(error);
-//   }
-// }
-
-// async function editar(organizacion, id) {
-//   try {
-//     let editado = await pool.promise().query(
-//       "UPDATE organizacion SET nombre = ?, descripcion = ?, tipo = ?, creador = ? WHERE id = ?",
-//       [
-//         organizacion.nombre,
-//         organizacion.descripcion,
-//         organizacion.tipo,
-//         organizacion.creador,
-//         id
-//       ]
-//     );
-//     return editado[0];
-//   } catch (error) {
-//     throw error;
-//   }
-// }
+async function remove(id) {
+  try {
+    let removed = await pool.promise().query("DELETE FROM organization WHERE id = ?", id);
+    return removed; 
+  } catch (error) {
+    throw(error);
+  }
+}
 
 module.exports = {
   add,
   getAll,
   getById,
   getByName,
+  update,
+  remove,
 }

@@ -6,7 +6,7 @@ const pool = mysql.createPool({
     host: process.env.DB_HOST,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
+    database: process.env.DB_REPOSITORY_NAME,
 });
 
 pool.getConnection((err, connection) => {
@@ -23,18 +23,8 @@ pool.getConnection((err, connection) => {
     }
 
     if (connection) connection.release();
-    console.log('DataBase is connected');
+    console.log('DataBase with name', process.env.DB_REPOSITORY_NAME, 'is connected');
     return;
 });
-
-
-
-// Actualiza de forma repetitiva en intervalos de tiempo definidos (revisar porque no maneja los errores si por ejemplo se desconecta la BD)
-setInterval(() => {
-    pool.query("UPDATE auditoria a SET a.finalizada = ?, a.abierta = ? WHERE a.fechafin < CURDATE() AND a.finalizada = ?", [true, false, false], (error, results, fields) => {
-      if (error) throw error;
-      console.log("Resultados: ",results);
-    });
-  }, 1 * 24 * 60 * 60 * 1000); // intervalo de 1 día expresado en milisegundos
 
 module.exports = pool;
