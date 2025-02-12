@@ -37,10 +37,11 @@ export default {
        menuItems: [
         { label: 'Home', path: '/home', icon: 'mdi mdi-home'},
         { label: 'Organizations', path: '/organization', icon: 'mdi mdi-office-building' },
+        { label: 'Indicators', path: '/indicators', icon:'mdi mdi-button-pointer'},
         { label: 'Business Process', path: '/businessProcess', icon: 'mdi mdi-handshake' },
       ],
       isSmall: null,
-      wantSmall: false,
+      wantSmall: true,
       isMobile: null,
     };
   },
@@ -64,9 +65,11 @@ export default {
     whatPath: function(path) {
       if(path == '/home'){
         this.selectedItem = { label: 'Home', path: '/home' };
-      } else if(path == '/organization'){
-        this.selectedItem = { label: 'Organizations', path: '/organization' };
-      } else if (path == '/businessProcess'){
+      } else if(path == '/organizations'){
+        this.selectedItem = { label: 'Organizations', path: '/organizations' };
+      } else if (path == '/indicators'){
+        this.selectedItem = { label: 'Indicators', path: '/indicators' };
+      }else if (path == '/businessProcess'){
         this.selectedItem = { label: 'Business Process', path: '/businessProcess' };
       }
     },
@@ -99,13 +102,14 @@ export default {
   display: flex;
   flex-direction: row;
   border-right: solid #98A869;
+  border-width: 0.8px;
 }
 
 
 .custom-menu {
   width: 250px;
   max-width: 250px;
-
+  font-size: 24px !important;
 }
 
 .collapsed-menu {
@@ -113,20 +117,19 @@ export default {
   max-width: 67px !important;
 }
 
-
-.menu-label {
-  padding-top: 1em;
-  padding-left: 0.75rem;
-  margin-bottom: 0.2em !important;
-  font-weight: bold;
-  font-size: 1.2em;
-  letter-spacing: 0em;
-  text-transform: none;
-}
-
 .custom-item {
   padding: 0.3em 0.75em;
   border-radius: 1px;
+  align-items: center;
+  .icon-text {
+    display: flex; 
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+  }
+  .mdi {
+    font-size: x-large;
+  }
 }
 
 .custom-icon {

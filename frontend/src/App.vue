@@ -26,6 +26,9 @@
           <h1>
             {{ this.name }}
           </h1>
+          <b-button v-if="role == 'admin'" class="button-right" @click="onConfiguration">
+            <b-icon  class="icon-account" icon="mdi mdi-cog-box" size="is-medium"></b-icon>
+          </b-button>
           <b-dropdown class="custom-dropdown" aria-role="list" position="is-bottom-left" :mobile-modal=false>
               <template #trigger>
                 <b-button class="button-right">
@@ -43,7 +46,7 @@
     </main>
     <main class="page-rows" v-else>
       <Menu />
-      <router-view class="page-rows" @logged="afterLogin"></router-view>
+      <router-view class="content" @logged="afterLogin"></router-view>
     </main>
     <footer class="footer">
       <p>Footer</p>
@@ -58,6 +61,7 @@ import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
 import Menu from './components/Menu.vue';
 import { NavigationFailureType, isNavigationFailure } from 'vue-router';
+import axiosInstance from '@/services/axiosInstance';
 
 export default {
   name: 'App',
@@ -69,6 +73,7 @@ export default {
       username: null,
       name: null,
       id: null,
+      role: null,
     };
   },
   components: {
@@ -91,6 +96,12 @@ export default {
       this.name = null;
       this.username = null;
       this.id = null;
+      this.role = null;
+      localStorage.removeItem("id");
+      localStorage.removeItem("name");
+      localStorage.removeItem("username");
+      localStorage.removeItem("token");
+      localStorage.removeItem("role");   
     },
     mobileScreen: function() {
       return window.innerWidth <= 420;
@@ -107,6 +118,7 @@ export default {
     manageError(error){
       if (isNavigationFailure(error, NavigationFailureType.redirected)) {
         // Tratar mejor con un login o algo asi
+        console.log("redirecciona")
         window.location.reload();
       }
       if (isNavigationFailure(error, NavigationFailureType.duplicated)) {
@@ -131,25 +143,34 @@ export default {
     onHome: function() {
       this.$router.push("/home").catch((error)=>{this.manageError(error)});
     },
+    onConfiguration: function() {
+      this.$router.push("/configuration").catch((error)=>{this.manageError(error)});
+    },
     onLogin: function() {
       this.$router.push("/login").catch((error)=>{this.manageError(error)});
     },
     onRegister: function() {
       this.$router.push("/signup").catch((error)=>{this.manageError(error)});
     },
-    logout: function() {
-      this.$router.push("/welcome").catch((error)=>{this.manageError(error)});
-      this.isLogged = false;
-      localStorage.removeItem("id");
-      localStorage.removeItem("name");
-      localStorage.removeItem("username");
-      localStorage.removeItem("token");
+    logout: async function() {
+      const response = await axiosInstance.get(`http://localhost:3000/logout`);
+      if (response.status == 200){
+        this.$router.push("/welcome").catch((error)=>{this.manageError(error)});
+        this.isLogged = false;
+        localStorage.removeItem("id");
+        localStorage.removeItem("name");
+        localStorage.removeItem("username");
+        localStorage.removeItem("token");
+        localStorage.removeItem("role");  
+      }    
     },
     afterLogin: function() {
       this.isLogged = true;
       this.name = localStorage.getItem("name");
       this.username = localStorage.getItem("username");
       this.id = localStorage.getItem("id");
+      this.role = localStorage.getItem("role");
+      console.log(document.cookie);
     },
     isAuthenticated: function() {
       var token = localStorage.getItem("token");
@@ -179,6 +200,7 @@ export default {
       this.name = localStorage.getItem("name");
       this.username = localStorage.getItem("username");
       this.id = localStorage.getItem("id");
+      this.role = localStorage.getItem("role");
     }
   },
   beforeDestroy() {
@@ -207,6 +229,13 @@ export default {
   flex-direction: row; 
 }
 
+.content {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: row;
+  background-color: #f5f6f0;
+}
+
 .footer {
   background-color: #98A869 !important; 
   color: white !important;
@@ -232,6 +261,7 @@ export default {
 .second-header {
   display: flex;
   border-bottom: solid #98A869;
+  border-width: 0.8px;
   justify-content: space-between;
 }
 

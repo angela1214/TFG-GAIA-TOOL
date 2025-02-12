@@ -4,28 +4,28 @@
     <div class="grid-item">
       <div class="custome-card" @click="onOrganizations">
         <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
-        <h1 class="title-card">GESTÍON DE ORGANIZACIONES</h1>
-        <p class="description-card">Gestionar los datos de las organizaciones que serán evaluadas durante el proceso de auditoría.</p>
+        <h1 class="title-card">ORGANIZATIONS MANAGEMENT</h1>
+        <p class="description-card">Managing and controlling the data of organizations to be assessed during the audit process.</p>
       </div>
     </div>
     <div class="grid-item">
-      <div class="custome-card" @click="onBusinessProcess">
-        <img class="img-card" id="img-businessprocess" src="../assets/images/businessprocess.png" width="50" height="50">
-        <h1 class="title-card">GESTÍON DE PROCESOS DE NEGOCIO</h1>
-        <p class="description-card">Gestionar los procesos estatégicos, claves y de apoyo a las organzaciones.</p>
+      <div class="custome-card" @click="onIndicators">
+        <img class="img-card" id="img-indicators" src="../assets/images/indicadores.png" width="50" height="50">
+        <h1 class="title-card">SUSTAINABILITY INDICATORS REPOSITORY</h1>
+        <p class="description-card">Managing enviromental, economic, social, institutional and technological indicators of sustainability.</p>
       </div>
     </div>
     <div class="grid-item">
       <div class="custome-card">
-        <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
-        <h1 class="title-card">GESTÍON DE ORGANIZACIONES</h1>
+        <img class="img-card" id="img-organisation" src="../assets/images/businessprocess.png" width="50" height="50">
+        <h1 class="title-card">GESTÍON DE PROCESOS DE NEGOCIO</h1>
         <p class="description-card">Gestionar los datos de las organizaciones que serán evaluadas durante el proceso de auditoría</p>
       </div>
     </div>
     <div class="grid-item">
       <div class="custome-card">
         <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
-        <h1 class="title-card">GESTÍON DE ORGANIZACIONES</h1>
+        <h1 class="title-card">GESTÍON DE PROCESOS DE NEGOCIO</h1>
         <p class="description-card">Gestionar los datos de las organizaciones que serán evaluadas durante el proceso de auditoría</p>
       </div>
     </div>
@@ -104,7 +104,10 @@ export default {
   },
   methods: {
     onOrganizations: function() {
-      this.$router.push("/organization").catch((error)=>{this.manageError(error)});
+      this.$router.push("/organizatiosn").catch((error)=>{this.manageError(error)});
+    },
+    onIndicators: function() {
+      this.$router.push("/indicators").catch((error)=>{this.manageError(error)});
     },
     onBusinessProcess: function() {
       this.$router.push("/businessProcess").catch((error)=>{this.manageError(error)});

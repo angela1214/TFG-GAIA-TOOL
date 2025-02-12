@@ -105,7 +105,7 @@
 
 
 <script>
-import axios from 'axios';
+import axiosInstance from '@/services/axiosInstance';
 
 export default {
   name: 'Signup',
@@ -184,7 +184,7 @@ export default {
 
       // Comprobar si ya existe el usuario
       try {
-        const response = await axios.get('http://localhost:3000/allUsers');
+        const response = await axiosInstance.get('http://localhost:3000/users');
         if (response.data.length>0){
           response.data.filter(user => {
             if (user.username == this.username) {
@@ -241,18 +241,22 @@ export default {
     },
     handleRegister: async function() {
       try {
-        const response = await axios.post('http://localhost:3000/signup', {
+        const user = {
           username: this.username,
           password: this.password,
           name: this.name,
           lastname: this.lastname,
           email: this.email,
+        };
+        const response = await axiosInstance.post('http://localhost:3000/register', {
+          user: user,
         });
         this.isLoading = false;
         localStorage.setItem('id', response.data.id);
         localStorage.setItem('username', this.username);
         localStorage.setItem('name', this.name);
         localStorage.setItem('token', response.data.token);
+        localStorage.setItem('role', response.data.role);
         this.$emit('registered');
         this.$router.push('/home');
       } catch (error) {
