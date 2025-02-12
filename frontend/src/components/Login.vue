@@ -51,7 +51,7 @@
 </template>
 
 <script>
-import axios, { HttpStatusCode } from 'axios';
+import axiosInstance from '@/services/axiosInstance';
 
 export default {
   name: 'Login',
@@ -99,7 +99,7 @@ export default {
       var message='This username doesn´t exit. Try again.';
       // Comprobar si ya existe el usuario
       try {
-        const response = await axios.get('http://localhost:3000/allUsers');
+        const response = await axiosInstance.get('http://localhost:3000/users');
         response.data.users.forEach(user => {
           if (user.username == this.username) {
             error=false;
@@ -129,7 +129,7 @@ export default {
         try {
           this.isLoading = true;
           this.username = this.username.trim();
-          const response = await axios.post('http://localhost:3000/login', {
+          const response = await axiosInstance.post('http://localhost:3000/login', {
             username: this.username,
             password: this.password,
           });
@@ -138,6 +138,7 @@ export default {
           localStorage.setItem('username', this.username);
           localStorage.setItem('name', response.data.name);
           localStorage.setItem('token', response.data.token);
+          localStorage.setItem('role', response.data.role);
           this.$emit('logged');
           this.$router.push('/home');
         } catch (error) {
