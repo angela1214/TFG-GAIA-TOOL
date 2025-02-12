@@ -104,7 +104,7 @@ export default {
   },
   methods: {
     onOrganizations: function() {
-      this.$router.push("/organizatiosn").catch((error)=>{this.manageError(error)});
+      this.$router.push("/organizations").catch((error)=>{this.manageError(error)});
     },
     onIndicators: function() {
       this.$router.push("/indicators").catch((error)=>{this.manageError(error)});
@@ -213,13 +213,13 @@ export default {
 }
 
 .custome-card:hover {
-  background-color: #f5f5f5;
+  background-color: white;
   border-color: #98A869;
   transform: translateY(-.5em); 
 }
 
 .mobile-card:hover {
-  background-color: #f5f5f5;
+  background-color: white;
   border-color: #98A869;
   transform: translateY(-.5em); 
 }
