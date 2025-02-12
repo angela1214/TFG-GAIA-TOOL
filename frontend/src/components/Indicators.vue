@@ -1,0 +1,588 @@
+<template>
+  <section class="custom-section">
+    <h1 class="title"> Sustainability Indicators Repository </h1>
+    <div v-if="userRole=='admin' || userRole=='chief auditor'"  class="buttons">
+        <b-button class="mdi mdi-plus add-button" @click="isModalActive = true"/>
+        <b-dropdown aria-role="list" position="is-bottom-left">
+              <template #trigger>
+                <b-button>
+                  <b-icon class="mdi mdi-dots-horizontal" size="is-medium"></b-icon>
+                </b-button>
+              </template>
+              <b-dropdown-item aria-role="listitem" @click="removeSelectedIndicators">Remove selected</b-dropdown-item>
+          </b-dropdown>
+    </div>
+    <b-modal
+      v-model="isModalActive"
+      close-button-aria-label="Close"
+      :can-cancel="['escape','x']"
+    >
+      <header class="modal-card-head">
+        <p class="modal-card-title">{{action == 'edit' ? 'Edit': 'New'}} indicator</p>
+      </header>
+      <section class="modal-card-body" >            
+        <form>
+          <b-loading :is-full-page="false" v-model="isLoading"></b-loading>
+          <b-field 
+            label="Name" 
+            for="name"
+            :type="messageName != '' ? 'is-danger': ''"
+            :message=messageName
+          >
+            <b-input
+              id="name"
+              v-model="name"
+              placeholder="Enter indicator's name"
+              :icon-right="name != '' && name != null ? 'close-circle' : ''"
+              icon-right-clickable
+              @icon-right-click="name=''"
+              @input="messageName = ''"
+            >
+            </b-input>
+          </b-field>
+          <b-field 
+            label="Dimension"
+            for="dimension"     
+            :type="messageDimension != '' ? 'is-danger': ''"
+            :message=messageDimension
+          >
+            <b-select 
+              id="dimension"
+              v-model="dimension"
+              placeholder="Select a dimension"
+              @input="messageDimension=''"
+              >
+                <option 
+                  v-for="(value, index) in dimensions"
+                  :value="value"
+                >
+                  {{ value }}
+                </option>
+            </b-select>
+          </b-field>
+          <b-field
+            label="Formula"
+            for="formula"
+            :type="messageFormula != '' ? 'is-danger': ''"
+            :message=messageFormula
+          >
+            <b-input 
+              id="formula"
+              v-model="formula"
+              placeholder="Enter indicator's formula" 
+              type="text"
+              icon="function"
+              :icon-right="formula != '' && formula != null ? 'close-circle' : ''"
+              icon-right-clickable
+              @icon-right-click="formula=''"
+              @input="messageFormula = ''"
+              >
+            </b-input>
+          </b-field>
+          <b-field 
+            label="Goal" 
+            for="goal"
+            :type="messageGoal != '' ? 'is-danger': ''"
+            :message=messageGoal
+          >
+            <b-select 
+              id="goal"
+              v-model="goal"
+              placeholder="Select a goal"
+              icon="plus-minus-variant"
+              @input="messageGoal = ''"
+              >
+              <option 
+                  v-for="(value, index) in goals"
+                  :value="value"
+                >
+                  {{ value }}
+                </option>
+            </b-select>
+          </b-field>
+          <b-field 
+            label="Unit of measure" 
+            for="measure"
+            :type="messageMeasure != '' ? 'is-danger': ''"
+            :message=messageMeasure
+          >
+            <b-input
+              id="measure"
+              v-model="measure"
+              placeholder="Enter indicator's unit of measure"
+              :icon-right="measure != '' && measure != null ? 'close-circle' : ''"
+              icon-right-clickable
+              @icon-right-click="measure=''"
+              @input="messageMeasure = ''"
+            >
+            </b-input>
+          </b-field>
+          <b-field 
+            label="Frequency" 
+            for="frequency"
+            :type="messageFrequency != '' ? 'is-danger': ''"
+            :message=messageFrequency
+          >
+            <b-select 
+              id="frequency"
+              v-model="frequency"
+              placeholder="Select a frequency"
+              @input="messageFrequency = ''"
+              >
+              <option 
+                  v-for="(value, index) in frequencies"
+                  :value="value"
+                >
+                  {{ value }}
+                </option>
+            </b-select>
+          </b-field>
+          <b-field 
+            label="Level of reference" 
+            for="level-of-reference"
+          >
+            <b-input
+              id="level-of-reference"
+              v-model="level_of_reference"
+              placeholder="Indicate the level of reference"
+              :icon-right="level_of_reference != '' && level_of_reference != null ? 'close-circle' : ''"
+              icon-right-clickable
+              @icon-right-click="level_of_reference=''"
+            >
+            </b-input>
+          </b-field>         
+        </form>
+      </section>
+      <footer class="modal-card-foot custom-footer">
+        <b-button
+          label="Close"
+          @click="isModalActive = false" />
+        <b-button
+          v-if="action == 'edit'"
+          label="Edit"
+          type="is-primary"
+          @click="editIndicator" />
+        <b-button
+          v-else
+          label="Add"
+          type="is-primary"
+          @click="addIndicator" />
+      </footer>
+    </b-modal>
+    <div class="container">
+      <b-table
+        class="custom-table"
+        :data="indicators"
+        hover
+        striped
+        checkable
+        :sticky-header="true"
+        :checked-rows.sync="indicatorsSelected"
+        checkbox-position='left'
+        checkbox-type='is-primary'
+        >
+        <b-table-column field="id" label="ID" numeric sortable sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.id }}
+        </b-table-column>
+        <b-table-column field="name" label="Name" sortable sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.name }}
+        </b-table-column>
+        <b-table-column field="goal" label="Goal" sortable sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.goal }}
+        </b-table-column>
+        <b-table-column field="frequency" label="Frequecy" sortable sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.frequency }}
+        </b-table-column>
+        <b-table-column 
+          field="measure" label="Unit of measure" sticky v-slot="props"
+        >
+          {{ props.row.measure }}
+        </b-table-column>
+        <b-table-column 
+          field="formula" label="Formula" sticky 
+          headerClass='is-sticky-last-column is-sticky-header'
+          cellClass='is-sticky-last-column'
+          v-slot="props"
+        >
+          {{ props.row.formula }}
+        </b-table-column>
+        <b-table-column v-if="userRole=='admin' || userRole=='chief auditor'" field="actions" label="Actions" headerClass='is-sticky-header'v-slot="props" width="110">
+          <b-button class="mdi mdi-pencil" type="is-dark" inverted @click="getIndicatorForEdit(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
+          <b-button class="mdi mdi-delete" type="is-dark" inverted @click="removeIndicator(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
+        </b-table-column>
+    </b-table>
+    </div>
+  </section>
+</template>
+
+<script>
+import axiosInstance from '@/services/axiosInstance';
+
+export default {
+  name: 'Indicators',
+  data() {
+    return {
+      indicators: [],
+      client: null,
+      isModalActive: false,
+
+      idIndicator: null,
+      
+      name: null,
+      dimension: null,
+      formula: null,
+      goal: null,
+      measure: null,
+      frequency: null,
+      level_of_reference: null,
+      
+      isLoading: false,
+      dimensions: ["Economic", "Social", "Enviromental", "Institutional", "Technological Innovation"],
+      goals: ["Minimize", "Maximize"],
+      frequencies: ["Daily", "Weekly", "Monthly", "Quarterly", "Annual"],
+      
+      indicatorsSelected: [],
+      action: null,
+
+      messageName: '',
+      messageDimension: '',
+      messageGoal: '',
+      messageFormula: '',
+      messageMeasure: '',
+      messageFrequency: '',
+    }
+  },
+  watch: {
+    isModalActive() {
+      if (this.isModalActive == false) {
+        this.name = null;
+        this.dimension = null;
+        this.formula = null;
+        this.goal = null;
+        this.measure = null;
+        this.frequency = null;
+        this.level_of_reference = null;
+        this.messageName = '';
+        this.messageDimension = '';
+        this.messageGoal = '';
+        this.messageFormula = '';
+        this.messageMeasure = '';
+        this.messageFrequency = '';
+        this.indicatorsSelected = [];
+        this.idIndicator = null;
+      }
+    }
+  },
+  mounted()  {
+    this.client = localStorage.getItem('id');
+    this.getIndicators();
+  },
+  methods: {
+    editIndicator: async function() {
+      try {
+        this.isLoading = true;
+        var indicator = {
+          'name': this.name,
+          'dimension': this.dimension,
+          'formula': this.formula,
+          'goal': this.goal,
+          'measure': this.measure,
+          'frequency': this.frequency,
+          'level': this.level_of_reference,
+          'id': this.idIndicator
+        }
+        console.log(indicator)
+        const response = await axiosInstance.put(`http://localhost:3000/indicators/${this.idIndicator}`, {
+          indicator: indicator,
+        });
+        this.isLoading = false;
+        this.isModalActive = false;
+        this.getIndicators();
+      } catch(error){
+        this.isLoading = false;
+        switch(error.response.status) {
+          case 406:
+            if (error.response.data.fields[0] == 'name'){
+              this.messageName='A indicator with this name already exists.';
+            }
+            break;
+          case 400:
+            error.response.data.fields.forEach(field => {
+            switch(field) {
+              case 'name': 
+                this.messageName='The name cannot be empty.';
+                break;
+              case 'dimension':
+                this.messageDimension= 'Select a dimension.';
+                break;
+              case 'goal':
+                this.messageGoal = 'Select a goal.';
+                break;
+              case 'formula':
+                this.messageFormula = 'The formula cannot be empty.';
+                break;
+              case 'goals':
+                this.messageMeasure = 'Introduce a unit of measure.';
+                break;
+              case 'frequency':
+                this.messageFrequency = 'Select a frequency.';
+                break;
+              default:
+                break;
+              }
+            })
+            break;
+        }
+      }
+    },
+    getIndicatorForEdit: async function(row) {
+      this.action = 'edit';
+        try {
+          const response = await axiosInstance.get(`http://localhost:3000/indicators/${row.id}`);
+          var ind = response.data.indicator;
+          this.name = ind.name;
+          this.dimension = ind.dimension;
+          this.formula = ind.formula;
+          this.goal = ind.goal;
+          this.measure = ind.measure;
+          this.frequency = ind.frequency;
+          this.level_of_reference = ind.level;
+          this.idIndicator = ind.id;
+          this.isModalActive = true;
+        } catch (error) {
+          console.log(error);
+        }
+    },
+    removeSelectedIndicators: async function() {
+      try {
+        const response = await axiosInstance.delete(`http://localhost:3000/indicators`, {
+          data: { indicators: this.indicatorsSelected },
+        });
+        if (response.status == 200){
+          this.getIndicators();
+        }
+      } catch(error) {
+        console.log(error);
+      }
+      this.indicatorsSelected = [];
+    },
+    removeIndicator: async function(row) {
+      try {
+        const response = await axiosInstance.delete(`http://localhost:3000/indicators/${row.id}`);
+        if (response.status == 200){
+          this.getIndicators();
+        }
+      } catch(error) {
+        console.log(error);
+      }
+    },
+    getIndicators: async function() {
+      try {
+        const response = await axiosInstance.get(`http://localhost:3000/indicators`);
+        this.indicators = response.data.indicators;
+      } catch (error) {
+        console.log(error);
+      }
+    },
+    addIndicator: async function() {
+      try {
+          this.action = 'add';
+          this.isLoading = true;
+          var indicator = {
+            'name': this.name,
+            'dimension': this.dimension,
+            'formula': this.formula,
+            'goal': this.goal,
+            'measure': this.measure,
+            'frequency': this.frequency,
+            'level': this.level_of_reference,
+          }
+          const response = await axiosInstance.post(`http://localhost:3000/indicators`, {
+            indicator: indicator,
+          });
+          this.getIndicators();
+          this.isLoading = false;
+          this.isModalActive = false;
+      } catch (error) {
+        this.isLoading = false;
+        switch(error.response.status) {
+          case 406:
+            if (error.response.data.fields[0] == 'name'){
+              this.messageName='A indicator with this name already exists.';
+            }
+            break;
+          case 400:
+            error.response.data.fields.forEach(field => {
+            switch(field) {
+              case 'name': 
+                this.messageName='The name cannot be empty.';
+                break;
+              case 'dimension':
+                this.messageDimension= 'Select a dimension.';
+                break;
+              case 'goal':
+                this.messageGoal = 'Select a goal.';
+                break;
+              case 'formula':
+                this.messageFormula = 'The formula cannot be empty.';
+                break;
+              case 'goals':
+                this.messageMeasure = 'Introduce a unit of measure.';
+                break;
+              case 'frequency':
+                this.messageFrequency = 'Select a frequency.';
+                break;
+              default:
+                break;
+              }
+            })
+            break;
+        }
+      }
+    },
+  },
+}
+
+</script>
+
+<style scoped lang="scss">
+
+
+
+.custom-section {
+  flex: 1;
+  padding: 0 50px;
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 100px);
+  box-sizing: border-box;
+}
+
+.title{
+  margin-top: 30px;  
+  align-self: flex-start;
+  flex-direction: row;
+  margin-bottom: 10px;
+}
+
+.container{
+  flex: 1;
+  display: flex; 
+  grid-template-columns: auto;
+  margin: 0 0;
+  max-width: 100% !important;
+}
+
+.add-button{
+  background-color: #98A869 !important;
+  color: white !important;
+  margin-bottom: 20px;
+  width: 40px;
+}
+
+.box {
+  min-width: 600px !important;
+  background: white; 
+  /* #f5f6f0; */
+}
+
+.custom-table {
+  flex: 1;
+}
+
+.custom-table td {
+  word-wrap: break-word;
+  white-space: normal;
+  overflow: hidden;
+  max-width: 250px;
+  text-overflow: ellipsis;
+}
+
+.custom-table th {
+  word-wrap: break-word;
+  white-space: normal;
+  overflow: hidden;
+  max-width: 250px;
+}
+
+.button-plus {
+  padding-left: 17px;
+  padding-right: 17px;
+}
+
+ul {
+  padding-left: 0; 
+  list-style-type: none;
+}
+
+.custom-footer {
+  justify-content: flex-end;
+}
+
+.tags {
+  margin-bottom: 0em !important;
+  display: flex;
+  flex-wrap: initial;
+  max-width: 100%;
+  overflow-x: hidden;
+  gap: 0.5em;
+}
+
+.tag-content {
+  flex: 1;
+  word-break: break-word;
+  white-space: normal;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+}
+
+
+
+</style>
+
+<style lang="scss">
+
+.select {
+  display: grid !important;
+}
+
+.tag:not(body){
+  display: inline-table !important;
+}
+
+.tag:not(body).is-delete {
+  min-width: 32px !important;
+}
+
+.b-table .table td.is-sticky {
+  background: none !important;
+}
+
+.is-sticky-header {
+    //background: #f5f6f0 !important; // #d6dcc3
+}
+
+.is-sticky-employees-column {
+    width: 150px !important;
+}
+
+.is-sticky-description-column {
+    //word-wrap: break-word;
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 160px;
+    text-overflow: ellipsis;
+}
+
+.is-sticky-last-column {
+    //word-wrap: break-word; // Si se quita aparece una unica linea y puntos suspensivos
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 350px;
+    text-overflow: ellipsis;
+}
+
+</style>
