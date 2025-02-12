@@ -1,48 +1,21 @@
-const organizationService = require('../services/organizationService');
+const organizationRepository = require('../repositories/organizationRepository');
+const { validationResult } = require('express-validator');
+const Organization = require('../models/organization');
 
-async function createOrganization(req, res) {
-    const { owner } = req.params;
-    const { organization } = req.body;
+async function create_organization(req, res) {
 
-    // Validación de los atributos de la organización
-    var fields = [];
-    if (!organization.name)
-        fields.push('name');
-    if (!organization.country)
-        fields.push('country');
-    if (!organization.sector)
-        fields.push('sector');
-    if (!organization.website)
-        fields.push('website');
-    if (organization.goals.length == 0)
-        fields.push('goals');
-    if (organization.factors.length == 0)
-        fields.push('factors');
-    if (!owner)
-        fields.push('owner');
-    if (fields.length > 0) {
-        return res.status(400).json({
-            title: 'Create Organization',
-            message: "Error: params required",
-            fields: fields,
-        });
+    const errors = validationResult(req);
+
+    if (!errors.isEmpty()) {
+        return res.status(400).json({ errors: errors.array() });
     }
 
-    // Llamamos al servicio para crear la organización
+    const { organization } = req.body;
+    
     try {
-        const organizationId = await organizationService.createOrganization(
-            organization.name, 
-            organization.description, 
-            organization.country, 
-            organization.sector, 
-            organization.rangeEmployees, 
-            organization.website, 
-            organization.goals,
-            organization.factors, 
-            owner,
-        );
-
-        if (organizationId == null) {
+        
+        const existingOrganization = await organizationRepository.getByName(organization.name);
+        if (existingOrganization) {
             return res.status(406).json({ 
                 title: 'Create Organization',
                 message: "Error: invalid name's organization",
@@ -50,15 +23,25 @@ async function createOrganization(req, res) {
             });
         }
 
-        if (organizationId == -1 || organizationId == -2) {
-            var field = (organizationId == -1) ? 'goals' : 'factors';
-            var message = (organizationId == -1) ? 
-                `Error: too much strategic goals's organization` : 
-                `Error: too much critical success factor's organization`
+        const newOrganization = new Organization(
+            organization.name, 
+            organization.description, 
+            organization.country, 
+            organization.sector, 
+            organization.rangeEmployees, 
+            organization.website, 
+            organization.goals, 
+            organization.factors
+        );
+            
+        // Llamamos al repositorio para agregar la nueva organización
+        const organizationId = await organizationRepository.add(newOrganization);
+
+        if (organizationId == null) {
             return res.status(406).json({ 
                 title: 'Create Organization',
-                message: message,
-                fields: [field],
+                message: "Error: invalid name's organization",
+                fields: ['name'],
             });
         }
 
@@ -74,11 +57,10 @@ async function createOrganization(req, res) {
     }
 }
 
-async function getAllOrganizations(req, res) {
+async function get_all_organizations(req, res) {
     try {
-        const { owner } = req.params;
-        // Llamamos al servicio para obtener todas las organizaciones
-        const organizations = await organizationService.getAllOrganizations(owner);
+
+        const organizations = await organizationRepository.getAll();
         return res.status(200).json({
             title: 'All Organizations',
             message: 'Organizations fetched successfully',
@@ -90,12 +72,12 @@ async function getAllOrganizations(req, res) {
     }
 }
 
-async function getOrganizationById(req, res) {
+async function get_organization(req, res) {
     const { id } = req.params;
 
     try {
-        // Llamamos al servicio para obtener una organización por su ID
-        const organization = await organizationService.getOrganizationById(id);
+
+        const organization = await organizationRepository.getById(id);
 
         if (!organization) {
             return res.status(404).json({
@@ -115,8 +97,114 @@ async function getOrganizationById(req, res) {
     }
 }
 
+async function update_organization(req, res) {
+    
+    const errors = validationResult(req);
+
+    if (!errors.isEmpty()) {
+        return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { organization } = req.body;    
+
+    try {
+        
+        const existingOrganization = await organizationRepository.getByName(organization.name);
+        if (existingOrganization != undefined && existingOrganization.id != organization.id) {
+            return res.status(406).json({ 
+                title: 'Create Organization',
+                message: "Error: invalid name's organization",
+                fields: ['name'],
+            });
+        }
+    
+        organization.goals = organization.goals.join(";");
+        organization.factors = organization.factors.join(";");
+        const idOrganizationUpdated = await organizationRepository.update(organization);
+
+        return res.status(202).json({
+            title: 'Update Organization',
+            message: 'Organization updated successfully',
+            id: idOrganizationUpdated,
+        });
+
+    } catch (error){
+        console.error(error);
+        return res.status(500).json({ message: 'Error in the server' });
+    }
+
+}
+
+async function delete_organization(req, res) {
+    const { id } = req.params;
+    try {
+        const existOrg = await organizationRepository.getById(id);
+        if (existOrg == undefined){
+            return res.status(404).json({ 
+                title: 'Remove Organization',
+                message: 'Organization not found',
+            });
+        }
+
+        const removed = await organizationRepository.remove(id);
+
+        return res.status(200).json({
+            title: 'Remove Organization',
+            message: 'Organization removed successfully',
+            id: removed,
+        });
+    } catch (error) {
+        console.log(error)
+    }
+}
+
+async function delete_all_organizations(req, res){
+
+    const { organizations } = req.body;
+
+    if (organizations == undefined || organizations.length == 0){
+        return res.status(500).json({
+            title: 'Remove selected organizations',
+            message: "Any organization selected",
+        });
+    }
+    try {
+        var notRemoved = [...organizations];
+        i=0;
+        for (const organization of organizations){
+            const existOrg = await organizationRepository.getById(organization.id);
+            var response = null;
+            if (existOrg != undefined){
+                response = await organizationRepository.remove(organization.id);
+            }
+            if (response != null) {
+                notRemoved.splice(i, 1);
+            } else {
+                i++;
+            }
+        }
+        if (Object.keys(notRemoved).length == 0){
+            return res.status(200).json({
+                title: 'Remove selected organizations',
+                message: 'Organizations removed successfully',
+            });
+        } else {
+            return res.status(406).json({
+                title: 'Remove selected organizations',
+                message: "It's not possible to remove some organizations",
+                organizations: notRemoved,
+            });
+        }
+    } catch (error) {
+        return res.status(500).json({ message: 'Error in the server' });
+    }
+}
+
 module.exports = {
-    createOrganization,
-    getAllOrganizations,
-    getOrganizationById
+    create_organization,
+    get_all_organizations,
+    get_organization,
+    update_organization,
+    delete_organization,
+    delete_all_organizations,
 };
