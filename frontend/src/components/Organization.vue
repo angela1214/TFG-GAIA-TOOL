@@ -1,20 +1,16 @@
 <template>
   <section class="custom-section">
-    <h1 class="title"> Organizations </h1>
-    <div class="buttons">
-      <div class="buttons-left">
-        <b-button class="add-button" @click="isModalActive = true">
-          Create organization
-        </b-button>
-      </div>
-      <div class="buttons-right">
-        <b-button v-if="organizationSelected!=null" type="is-info is-light" @click="isModalActive = true">
-          Edit organization
-        </b-button>
-        <b-button v-if="organizationSelected!=null" type="is-danger is-light" @click="">
-          Remove organization
-        </b-button>
-      </div>
+    <h1 class="title"> Organizations Management </h1>
+    <div v-if="userRole=='admin' || userRole=='chief auditor'" class="buttons">
+        <b-button class="mdi mdi-plus add-button" @click="isModalActive = true"/>
+        <b-dropdown aria-role="list" position="is-bottom-left">
+              <template #trigger>
+                <b-button>
+                  <b-icon class="mdi mdi-dots-horizontal" size="is-medium"></b-icon>
+                </b-button>
+              </template>
+              <b-dropdown-item aria-role="listitem" @click="removeSelectedOrganizations">Remove selected</b-dropdown-item>
+          </b-dropdown>
     </div>
     <b-modal
       v-model="isModalActive"
@@ -22,7 +18,7 @@
       :can-cancel="['escape','x']"
     >
       <header class="modal-card-head">
-        <p class="modal-card-title">New organization</p>
+        <p class="modal-card-title">{{action == 'edit' ? 'Edit': 'New'}} organization</p>
       </header>
       <section class="modal-card-body" >            
         <form>
@@ -35,11 +31,11 @@
           >
             <b-input
               id="name"
-              v-model="organization.name"
+              v-model="name"
               placeholder="Enter organization's name"
-              :icon-right="organization.name != '' && organization.name != null ? 'close-circle' : ''"
+              :icon-right="name != '' && name != null ? 'close-circle' : ''"
               icon-right-clickable
-              @icon-right-click="organization.name=''"
+              @icon-right-click="name=''"
               @input="messageName = ''"
             >
             </b-input>
@@ -51,7 +47,7 @@
           >
             <b-input 
               id="description"
-              v-model="organization.description"
+              v-model="description"
               placeholder="Enter organization's description" 
               type="textarea"
             >
@@ -65,7 +61,7 @@
           >
             <b-select 
               id="country"
-              v-model="organization.country"
+              v-model="country"
               placeholder="Select a country"
               icon="earth"
               @input="messageCountry=''"
@@ -86,7 +82,7 @@
           >
             <b-select 
               id="sector"
-              v-model="organization.sector"
+              v-model="sector"
               placeholder="Select a sector"
               icon="domain"
               @input="messageSector = ''"
@@ -105,12 +101,12 @@
           >
             <b-select 
               id="employees"
-              v-model="organization.rangeEmployees"
+              v-model="rangeEmployees"
               placeholder="Select number of employees in the organization"
               icon="account"
               >
                 <option 
-                  v-for="(value, index) in rangeEmployees"
+                  v-for="(value, index) in rangesEmployees"
                   :value="value"
                 >
                   {{ value }}
@@ -125,23 +121,23 @@
           >
             <b-input 
               id="website"
-              v-model="organization.website"
+              v-model="website"
               placeholder="Enter organization's site web" 
               type="text"
               icon="web"
-              :icon-right="organization.website != '' && organization.website != null ? 'close-circle' : ''"
+              :icon-right="website != '' && website != null ? 'close-circle' : ''"
               icon-right-clickable
-              @icon-right-click="organization.website=''"
+              @icon-right-click="website=''"
               @input="messageWebsite = ''"
               >
             </b-input>
           </b-field>
           <div>
-            <!-- CAMBIAR ESTRUCTURA DE B-LABEL, DIV(BTAG), DIV(BINPUT) POR DIV(BFIELD(BTAG, BINPUT))-->
-            <b-label for="osGoals" style="font-weight: 700;">Organization's Strategic Goals</b-label>
+            <!-- CAMBIAR ESTRUCTURA DE label, DIV(BTAG), DIV(BINPUT) POR DIV(BFIELD(BTAG, BINPUT))-->
+            <label for="osGoals" style="font-weight: 700;">Organization's Strategic Goals</label>
             <div class="tags" style="display: block; margin-top: 0.5em;">
               <b-tag 
-                v-for="(tag, index) in organization.goals" 
+                v-for="(tag, index) in goals" 
                 :key="index" 
                 type="is-succes" 
                 attached
@@ -163,12 +159,12 @@
               <b-button class="button-plus" icon-right="plus" @click="clickAddGoal"/>
             </div>
           </div>
-          <!-- CAMBIAR ESTRUCTURA DE B-LABEL, DIV(BTAG), DIV(BINPUT) POR DIV(BFIELD(BTAG, BINPUT))-->
+          <!-- CAMBIAR ESTRUCTURA DE label, DIV(BTAG), DIV(BINPUT) POR DIV(BFIELD(BTAG, BINPUT))-->
           <div style="margin-top: 0.75rem;">
-            <b-label for="csFactor" style="font-weight: 700;">Critical Success Factors</b-label>
+            <label for="csFactor" style="font-weight: 700;">Critical Success Factors</label>
             <div class="tags" style="display: block; margin-top: 0.5em;">
               <b-tag 
-                v-for="(tag, index) in organization.factors" 
+                v-for="(tag, index) in factors" 
                 :key="index" 
                 type="is-succes" 
                 attached
@@ -196,6 +192,12 @@
           label="Close"
           @click="isModalActive = false" />
         <b-button
+          v-if="action == 'edit'"
+          label="Edit"
+          type="is-primary"
+          @click="editOrganization" />
+        <b-button
+          v-else
           label="Add"
           type="is-primary"
           @click="addOrganization" />
@@ -205,168 +207,264 @@
       <b-table
         class="custom-table"
         :data="organizations"
-        :columns="columns"
         hover
         striped
-        :selected.sync="organizationSelected"
+        checkable
         :sticky-header="true"
-        checkbox-position='right'
+        :checked-rows.sync="organizationsSelected"
+        checkbox-position='left'
         checkbox-type='is-primary'
         >
-        <!-- focusable -->
+        <b-table-column field="id" label="ID" numeric sortable sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.id }}
+        </b-table-column>
+        <b-table-column field="name" label="Name" sortable sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.name }}
+        </b-table-column>
+        <b-table-column field="country" label="Country" sortable sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.country }}
+        </b-table-column>
+        <b-table-column field="sector" label="Sector" sortable sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.sector }}
+        </b-table-column>
+        <b-table-column 
+          field="rangeEmployees" label="Employees" sortable sticky 
+          headerClass='is-sticky-employees-column is-sticky-header'
+          cellClass='is-sticky-employees-column'
+          v-slot="props"
+        >
+          {{ props.row.rangeEmployees }}
+        </b-table-column>
+        <b-table-column 
+          field="description" label="Description" sticky 
+          headerClass='is-sticky-description-column is-sticky-header'
+          cellClass='is-sticky-description-column'
+          v-slot="props"
+        >
+          {{ props.row.description }}
+        </b-table-column>
+        <b-table-column field="website" label="Website" sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.website }}
+        </b-table-column>
+        <b-table-column 
+          field="goals" label="Strategic Goals" sortable sticky 
+          headerClass='is-sticky-last-column is-sticky-header'
+          cellClass='is-sticky-last-column'
+          v-slot="props"
+        >
+          {{ props.row.goals }}
+        </b-table-column>
+        <b-table-column 
+          field="factors" label="Critical Success Factors" sortable sticky 
+          headerClass='is-sticky-last-column is-sticky-header'
+          cellClass='is-sticky-last-column'
+          v-slot="props"
+        >
+          {{ props.row.factors }}
+        </b-table-column>
+        <b-table-column v-if="userRole=='admin' || userRole=='chief auditor'" field="actions" label="Actions" headerClass='is-sticky-header'v-slot="props" width="110">
+          <b-button class="mdi mdi-pencil" type="is-dark" inverted @click="getOrganizationForEdit(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
+          <b-button class="mdi mdi-delete" type="is-dark" inverted @click="removeOrganization(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
+        </b-table-column>
     </b-table>
     </div>
   </section>
 </template>
 
 <script>
-import axios, { HttpStatusCode } from 'axios';
+import axiosInstance from '@/services/axiosInstance';
 
 export default {
   name: 'Organizations',
   data() {
     return {
       organizations: [],
-      client: null,
+      userId: null,
+      userRole: null,
       isModalActive: false,
-      organization: { 
-        name: null,
-        description: null,
-        country: null,
-        sector: null,
-        rangeEmployees: null,
-        website: null,
-        goals: [],
-        factors: [],
-      },
+      
+      idOrganization: null,
+      name: null,
+      description: null,
+      country: null,
+      sector: null,
+      rangeEmployees: null,
+      website: null,
+      goals: [],
+      factors: [],
+      
       isLoading: false,
       countries: ["Spain", "Cuba"],
       sectors: ["Agriculture", "ICT company", "Manufacturing", "Educational", "Health service", "Service", "Transport"],
-      rangeEmployees: ["0", "De 1 a 9", "De 10 a 49", "De 50 a 249", "De 250 a 999", "Más de 1000"],
+      rangesEmployees: ["0", "From 1 to 9", "From 10 to 49", "From 50 to 249", "From 250 to 999", "+ 1000"],
       osGoals: null,
       csFactor: null,
-      organizationSelected: null,
-      columns:
-        [
-          {
-            field: 'id',
-            label: 'ID',
-            numeric: true,
-            sortable: true,
-            sticky: true,
-            headerClass: 'is-sticky-header',
-          },
-          {
-            field: 'name',
-            label: 'Name',
-            sortable: true,
-            headerClass: 'is-sticky-header',
-          },
-          {
-            field: 'country',
-            label: 'Country',
-            sortable: true,
-            headerClass: 'is-sticky-header',
-          },
-          {
-            field: 'sector',
-            label: 'Sector',
-            sortable: true,
-            headerClass: 'is-sticky-header',
-          },
-          {
-            field: 'rangeEmployees',
-            label: 'Number of employees',
-            sortable: true,
-            sticky: true,
-            headerClass: 'is-sticky-employees-column is-sticky-header',
-            cellClass: 'is-sticky-employees-column'
-          },
-          {
-            field: 'description',
-            label: 'Description',
-            sticky: true,
-            headerClass: 'is-sticky-description-column is-sticky-header',
-            cellClass: 'is-sticky-description-column'
-          },
-          {
-            field: 'website',
-            label: 'Website',
-            headerClass: 'is-sticky-header',
-          },
-          {
-            field: 'goals',
-            label: 'Strategic Goals',
-            sticky: true,
-            headerClass: 'is-sticky-last-column is-sticky-header',
-            cellClass: 'is-sticky-last-column',
-          },
-          {
-            field: 'factors',
-            label: 'Success Factors',
-            sticky: true,
-            headerClass: 'is-sticky-last-column is-sticky-header',
-            cellClass: 'is-sticky-last-column'
-          },
-          // {
-          //   field: 'actions',
-          //   label: 'Actions',
-          //   headerClass: 'is-sticky-header',
-          // },
-        ],
-        messageName: '',
-        messageCountry: '',
-        messageSector: '',
-        messageWebsite: '',
-        messageGoals: '',
-        messageFactors: '',
+      organizationsSelected: [],
+      action: null,
+
+      messageName: '',
+      messageCountry: '',
+      messageSector: '',
+      messageWebsite: '',
+      messageGoals: '',
+      messageFactors: '',
     }
   },
   watch: {
     isModalActive() {
-      this.organization = { 
-        name: null,
-        description: null,
-        country: null,
-        sector: null,
-        rangeEmployees: null,
-        website: null,
-        goals: [],
-        factors: [],
-      };
+      if (this.isModalActive == false) {
+        this.name = null;
+        this.description = null;
+        this.country = null;
+        this.sector = null;
+        this.rangeEmployees = null;
+        this.website = null;
+        this.goals = [];
+        this.osGoals = null,
+        this.factors = [];
+        this.csFactor = null;
+        this.action = null;
+        this.messageName = '';
+        this.messageCountry = '';
+        this.messageSector = '';
+        this.messageWebsite = '';
+        this.messageGoals = '';
+        this.messageFactors = '';
+        this.organizationsSelected = [];
+        this.idOrganization= null;
+      }
     }
   },
   mounted()  {
-    this.client = localStorage.getItem('id');
+    this.userId = localStorage.getItem('id');
+    this.userRole = localStorage.getItem('role');
     this.getOrganizations();
   },
   methods: {
-    editOrganization: function(row) {
-      console.log(row)
+    editOrganization: async function() {
+      try {
+        this.isLoading = true;
+        var organization = {
+          'name': this.name,
+          'description': this.description,
+          'country': this.country,
+          'sector': this.sector,
+          'rangeEmployees': this.rangeEmployees,
+          'website': this.website,
+          'goals': this.goals,
+          'factors': this.factors,
+          'id': this.idOrganization,
+          }
+        const response = await axiosInstance.put(`http://localhost:3000/organizations/${this.idOrganization}`, {
+          organization: organization,
+        });
+        this.isLoading = false;
+        this.isModalActive = false;
+        this.getOrganizations();
+      } catch(error){
+        this.isLoading = false;
+        switch(error.response.status) {
+          case 406:
+            if (error.response.data.fields[0] == 'name'){
+              this.messageName='A organization with this username already exists.';
+            }
+            // AÑADIR EL CASO EN EL QUE LOS GOALS Y LOS FACTORS SON MUY LARGOS
+            break;
+          case 400:
+            error.response.data.fields.forEach(field => {
+            switch(field) {
+              case 'name': 
+                this.messageName='The name cannot be empty.';
+                break;
+              case 'country':
+                this.messageCountry= 'Select a country.';
+                break;
+              case 'sector':
+                this.messageSector = 'Select a sector.';
+                break;
+              case 'website':
+                this.messageWebsite = 'Enter a URL website.';
+                break;
+              case 'goals':
+                this.messageGoals = 'Enter at least one success goal.';
+                break;
+              case 'factors':
+                this.messageFactors = 'Enter at least one critical success factor.';
+                break;
+              default:
+                break;
+              }
+            })
+            break;
+        }
+      }
+    },
+    getOrganizationForEdit: async function(row) {
+      this.action = 'edit';
+        try {
+          const response = await axiosInstance.get(`http://localhost:3000/organizations/${row.id}`);
+          var org = response.data.organization;
+          this.name = org.name;
+          this.description = org.description;
+          this.country = org.country;
+          this.sector = org.sector;
+          this.rangeEmployees = org.rangeEmployees;
+          this.website = org.website;
+          this.goals = org.goals.split(";");
+          this.factors = org.factors.split(";");
+          this.idOrganization = org.id;
+          this.isModalActive = true;
+        } catch (error) {
+          console.log(error);
+        }
+    },
+    removeSelectedOrganizations: async function() {
+      try {
+        console.log(this.organizationsSelected)
+        const response = await axiosInstance.delete(`http://localhost:3000/organizations`, {
+          data: {organizations: this.organizationsSelected}
+        });
+        if (response.status == 200){
+          this.getOrganizations();
+        }
+      } catch(error) {
+        console.log(error);
+      }
+      this.organizationsSelected = [];
+    },
+    removeOrganization: async function(row) {
+      try {
+        const response = await axiosInstance.delete(`http://localhost:3000/organizations/${row.id}`);
+        if (response.status == 200){
+          this.getOrganizations();
+        }
+      } catch(error) {
+        console.log(error);
+      }
     },
     removeTag: function(tagtype, index) {
       if (tagtype == 'goal')
-        this.organization.goals.splice(index, 1);
+        this.goals.splice(index, 1);
       else 
-        this.organization.factors.splice(index, 1);
+        this.factors.splice(index, 1);
     },
     getOrganizations: async function() {
       try {
-        const response = await axios.get(`http://localhost:3000/client/${this.client}/organizations`);
+        const response = await axiosInstance.get(`http://localhost:3000/organizations`);
         this.organizations = [];
         response.data.organizations.forEach(organization => {
           organization.goals = organization.goals.split(";");
           organization.factors = organization.factors.split(";");
           var stringGoals = '';
           organization.goals.forEach((goal, index) =>{
-              var punto = goal.endsWith('.') ? '': '.';
-              stringGoals += (index+1) + '. ' + goal + punto + '<br>';
+              var punto = goal.endsWith('.') ? '': '. ';
+              stringGoals += (index+1) + '. ' + goal + punto;
           })
           organization.goals = stringGoals;
           var stringFactors = '';
           organization.factors.forEach((factor, index) =>{
-            var punto = factor.endsWith('.') ? '': '.';
-            stringFactors += (index+1) + '. ' + factor + punto + '<br>';
+            var punto = factor.endsWith('.') ? '': '. ';
+            stringFactors += (index+1) + '. ' + factor + punto;
           })
           organization.factors = stringFactors;
           this.organizations.push(organization);
@@ -378,30 +476,40 @@ export default {
     },
     clickAddGoal: function()  {
       if (this.osGoals != null && this.osGoals != ''){
-        this.organization.goals.push(this.osGoals);
+        this.goals.push(this.osGoals);
         this.osGoals= null;
       }
     },
     clickAddFactor: function()  {
       if (this.csFactor != null && this.csFactor != ''){
-        this.organization.factors.push(this.csFactor);
+        this.factors.push(this.csFactor);
         this.csFactor= null;
       }
     },
     addOrganization: async function() {
       try {
+          this.action = 'add';
           this.isLoading = true;
-          const response = await axios.post(`http://localhost:3000/client/${this.client}/organization`, {
-            organization: this.organization,
+          var organization = {
+            'name': this.name,
+            'description': this.description,
+            'country': this.country,
+            'sector': this.sector,
+            'rangeEmployees': this.rangeEmployees,
+            'website': this.website,
+            'goals': this.goals,
+            'factors': this.factors,
+          }
+          const response = await axiosInstance.post(`http://localhost:3000/organizations`, {
+            organization: organization,
           });
-          this.organizations.push(this.getOrganizations());
+          this.getOrganizations();
           this.isLoading = false;
           this.isModalActive = false;
       } catch (error) {
         this.isLoading = false;
         switch(error.response.status) {
           case 406:
-            console.log(error.response.data.fields[0])
             if (error.response.data.fields[0] == 'name'){
               this.messageName='A organization with this username already exists.';
             }
@@ -458,6 +566,7 @@ export default {
   margin-top: 30px;  
   align-self: flex-start;
   flex-direction: row;
+  margin-bottom: 10px;
 }
 
 .container{
@@ -471,10 +580,8 @@ export default {
 .add-button{
   background-color: #98A869 !important;
   color: white !important;
-  width: fit-content;
-  align-self: flex-start;
-  margin-bottom: 30px;
-  max-height: 200px;
+  margin-bottom: 20px;
+  width: 40px;
 }
 
 .box {
@@ -532,30 +639,11 @@ ul {
 }
 
 .buttons {
-  justify-content: space-between;
+  display: flex;
+  justify-content: flex-end;
 }
 
-.is-sticky-header {
-    background: #f5f6f0 !important; // #d6dcc3
-}
 
-.is-sticky-employees-column {
-    width: 150px !important;
-}
-
-.is-sticky-description-column {
-    word-wrap: break-word;
-    overflow: hidden;
-    max-width: 160px !important;
-    text-overflow: ellipsis;
-}
-
-.is-sticky-last-column {
-    word-wrap: break-word; // Si se quita aparece una unica linea y puntos suspensivos
-    overflow: hidden;
-    max-width: 250px;
-    text-overflow: ellipsis;
-}
 
 </style>
 
@@ -575,6 +663,30 @@ ul {
 
 .b-table .table td.is-sticky {
   background: none !important;
+}
+
+.is-sticky-header {
+    //background: #f5f6f0 !important; // #d6dcc3
+}
+
+.is-sticky-employees-column {
+    width: 150px !important;
+}
+
+.is-sticky-description-column {
+    //word-wrap: break-word;
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 160px;
+    text-overflow: ellipsis;
+}
+
+.is-sticky-last-column {
+    //word-wrap: break-word; // Si se quita aparece una unica linea y puntos suspensivos
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 250px;
+    text-overflow: ellipsis;
 }
 
 </style>
