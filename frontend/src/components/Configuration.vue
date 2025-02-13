@@ -40,8 +40,8 @@
               label="Close"
               @click="onHome" />
           <b-button
-              label="Update roles"
-              type="is-primary" 
+              class="button-green"
+              label="Update roles" 
               @click="updateUsers()"/>
       </footer>
     </div>
@@ -139,106 +139,14 @@ export default {
   align-items: center;
   padding: 1.5rem 1.5rem;
 }
-
-.mobile-card {
-  height: 80px;
-  min-width: 300px;
-  border-radius: 30px;
-  border-width: 1px;
-  border-style: solid;
-  border-color: #d6dcc3;
-  box-shadow: 14px 14px 20px 0 rgba(20, 20, 20, 0.3);
-
-  padding: 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-direction: row;
-  text-align: center;
-
-  .img-card {
-    padding-right: 15px;
-  }
-
-  .title-card {
-    padding-top: 5px;
-    font-size: 1rem;
-  }
-}
-
 .custom-section {
   display: flex; 
   flex: 1;
 }
 
-.grid-container {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: auto auto;
-  gap: 20px;
-  padding: 20px;
-}
-
-.grid-item {
-  display: flex;
-  justify-content: center;
-}
-
-.custome-card {
-  flex: 1;
-  align-self: center;
-  border-radius: 30px;
-  border-width: 1px;
-  border-style: solid;
-  border-color: #d6dcc3;
-  padding: 20px;
-  box-shadow: 14px 14px 20px 0 rgba(20, 20, 20, 0.3);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-direction: column;
-  text-align: center;
-  min-height: 235px !important;
-
-  .img-card {
-    padding-top:5px;
-  }
-
-  .title-card {
-    padding-top: 5px;
-    font-size: 1.3rem;
-  }
-
-  .description-card {
-    padding-bottom: 10px;
-  }
-}
-
-.custome-card:hover {
-  background-color: #f5f5f5;
-  border-color: #98A869;
-  transform: translateY(-.5em); 
-}
-
-.mobile-card:hover {
-  background-color: #f5f5f5;
-  border-color: #98A869;
-  transform: translateY(-.5em); 
-}
-
-@media only screen and (max-width: 1565px) {
-  .grid-container {
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: auto auto auto;
-  }
-}
-
-@media only screen and (max-width: 900px) {
-  .grid-container {
-    grid-template-columns: repeat(1, 1fr);
-    grid-template-rows: auto auto auto auto;
-  }
+.button-green{
+  background-color: #98A869 !important;
+  color: white !important;
 }
 
 </style>

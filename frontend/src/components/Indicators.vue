@@ -3,14 +3,19 @@
     <h1 class="title"> Sustainability Indicators Repository </h1>
     <div v-if="userRole=='admin' || userRole=='chief auditor'"  class="buttons">
         <b-button class="mdi mdi-plus add-button" @click="isModalActive = true"/>
-        <b-dropdown aria-role="list" position="is-bottom-left">
+        <b-dropdown class="custom-dropdown" aria-role="list" position="is-bottom-left" :mobile-modal=false>
               <template #trigger>
                 <b-button>
                   <b-icon class="mdi mdi-dots-horizontal" size="is-medium"></b-icon>
                 </b-button>
               </template>
+              <b-dropdown-item aria-role="listitem" @click="triggerFileInput('csv')">Import indicators from CSV</b-dropdown-item>
+              <b-dropdown-item aria-role="listitem" @click="triggerFileInput('excel')">Import indicators from Excel</b-dropdown-item>
               <b-dropdown-item aria-role="listitem" @click="removeSelectedIndicators">Remove selected</b-dropdown-item>
           </b-dropdown>
+          <input ref="fileInputCSV" type="file" @change="handleFileUpload" style="display: none;" accept=".csv"/>
+          <input ref="fileInputExcel" type="file" @change="handleFileUpload" style="display: none;" accept=".xlsx, .xls" />
+
     </div>
     <b-modal
       v-model="isModalActive"
@@ -217,13 +222,17 @@
 
 <script>
 import axiosInstance from '@/services/axiosInstance';
+import Papa from 'papaparse';
+import * as XLSX from 'xlsx';
 
 export default {
   name: 'Indicators',
   data() {
     return {
+      fileType: null,
       indicators: [],
-      client: null,
+      userId: null,
+      userRole: null,
       isModalActive: false,
 
       idIndicator: null,
@@ -274,10 +283,67 @@ export default {
     }
   },
   mounted()  {
-    this.client = localStorage.getItem('id');
+    this.userId = localStorage.getItem('id');
+    this.userRole = localStorage.getItem('role');
     this.getIndicators();
   },
   methods: {
+    importCSV(file) {
+      Papa.parse(file, {
+        complete: (result) => {
+          this.data = result.data;  // Asignar los datos del archivo CSV al array `data`
+        },
+        header: true, // Si el CSV tiene una fila de encabezado
+      });
+    },
+    importExcel(file) {
+      const reader = new FileReader();
+
+      reader.onload = (e) => {
+        const data = e.target.result;
+        const workbook = XLSX.read(data, { type: 'binary' });
+
+        // Leer la primera hoja del libro Excel
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        
+        // Convertir la hoja a un arreglo de objetos
+        const jsonData = XLSX.utils.sheet_to_json(worksheet);
+        this.data = jsonData;  // Asignar los datos del archivo Excel al array `data`
+      };
+
+      reader.readAsBinaryString(file); // Leer el archivo como una cadena binaria
+    },
+    handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const fileExtension = file.name.split('.').pop().toLowerCase();
+
+      if (this.fileType === 'csv' && fileExtension !== 'csv') {
+        alert('Por favor, seleccione un archivo CSV.');
+        return;
+      }
+      
+      if (this.fileType === 'excel' && !['xlsx', 'xls'].includes(fileExtension)) {
+        alert('Por favor, seleccione un archivo Excel (.xlsx o .xls).');
+        return;
+      }
+
+      if (this.fileType === 'csv') {
+        this.importCSV(file);
+      } else if (this.fileType === 'excel') {
+        this.importExcel(file);
+      }
+    },
+    triggerFileInput(type) {
+      this.fileType = type;
+      if (this.fileType === 'csv') {
+        this.$refs.fileInputCSV.click();
+      } else if (this.fileType === 'excel') {
+        this.$refs.fileInputExcel.click();
+      }
+    },
     editIndicator: async function() {
       try {
         this.isLoading = true;
@@ -538,7 +604,6 @@ ul {
   display: flex;
   justify-content: flex-end;
 }
-
 
 
 </style>

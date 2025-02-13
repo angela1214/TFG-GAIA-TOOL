@@ -36,7 +36,7 @@ export default {
        selectedItem: { label: 'Home', path: '/home' },
        menuItems: [
         { label: 'Home', path: '/home', icon: 'mdi mdi-home'},
-        { label: 'Organizations', path: '/organization', icon: 'mdi mdi-office-building' },
+        { label: 'Organizations', path: '/organizations', icon: 'mdi mdi-office-building' },
         { label: 'Indicators', path: '/indicators', icon:'mdi mdi-button-pointer'},
         { label: 'Business Process', path: '/businessProcess', icon: 'mdi mdi-handshake' },
       ],
