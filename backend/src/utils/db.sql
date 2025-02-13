@@ -17,9 +17,6 @@ CREATE TABLE `user` (
   UNIQUE(`username`)
 );
 
-INSERT INTO user (username, password, name, first_second_name, email, role) 
-  VALUES ('Administrator', 'admin1', 'Angela', 'Poyatos Gómez', 'angelapoyatosgomez@gmail.com', 'admin');
-
 -- ORGANIZATION
 CREATE TABLE `organization` (
   `id` SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
