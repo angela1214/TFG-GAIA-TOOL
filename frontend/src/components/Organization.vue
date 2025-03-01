@@ -149,21 +149,24 @@
               </b-tag>
             </div>
             <div style="display: flex; margin-top: 0.5em;">
+              <b-field style="flex: 1"  :type="messageGoals != '' ? 'is-danger' : ''" :message="messageGoals">
                 <b-input 
                   id="goals"
                   style="flex: 1;"
                   v-model="osGoals" 
                   placeholder="Enter an organization's strategic goal"  
-                  @keyup.enter.native="clickAddGoal">
+                  @keyup.enter.native="clickAddGoal"
+                  @input="messageGoals = ''">
                 </b-input>
+              </b-field>
               <b-button class="button-plus" icon-right="plus" @click="clickAddGoal"/>
             </div>
           </div>
           <!-- CAMBIAR ESTRUCTURA DE label, DIV(BTAG), DIV(BINPUT) POR DIV(BFIELD(BTAG, BINPUT))-->
-          <div style="margin-top: 0.75rem;">
+          <div>
             <label for="csFactor" style="font-weight: 700;">Critical Success Factors</label>
             <div class="tags" style="display: block; margin-top: 0.5em;">
-              <b-tag 
+              <b-tag
                 v-for="(tag, index) in factors" 
                 :key="index" 
                 type="is-succes" 
@@ -176,12 +179,15 @@
               </b-tag>
             </div>
             <div style="display: flex;  margin-top: 0.5em;">
-              <b-input 
-                style="flex: 1;"
-                v-model="csFactor" 
-                placeholder="Enter an organization's critical success factor" 
-                @keyup.enter.native="clickAddFactor">
-              </b-input>
+              <b-field style="flex: 1" :type="messageFactors != '' ? 'is-danger' : ''" :message="messageFactors">
+                <b-input 
+                  style="flex: 1;"
+                  v-model="csFactor" 
+                  placeholder="Enter an organization's critical success factor" 
+                  @keyup.enter.native="clickAddFactor"
+                  @input="messageFactors = ''">
+                </b-input>
+              </b-field>
               <b-button class="button-plus" icon-right="plus" @click="clickAddFactor"/>
             </div>
           </div>          
@@ -216,7 +222,7 @@
         checkbox-type='is-primary'
         >
         <b-table-column field="id" label="ID" numeric sortable sticky headerClass='is-sticky-header' v-slot="props">
-          {{ props.row.id }}
+          O{{ props.row.id }}
         </b-table-column>
         <b-table-column field="name" label="Name" sortable sticky headerClass='is-sticky-header' v-slot="props">
           {{ props.row.name }}
@@ -341,64 +347,6 @@ export default {
     this.getOrganizations();
   },
   methods: {
-    editOrganization: async function() {
-      try {
-        this.isLoading = true;
-        var organization = {
-          'name': this.name,
-          'description': this.description,
-          'country': this.country,
-          'sector': this.sector,
-          'rangeEmployees': this.rangeEmployees,
-          'website': this.website,
-          'goals': this.goals,
-          'factors': this.factors,
-          'id': this.idOrganization,
-          }
-        const response = await axiosInstance.put(`http://localhost:3000/organizations/${this.idOrganization}`, {
-          organization: organization,
-        });
-        this.isLoading = false;
-        this.isModalActive = false;
-        this.getOrganizations();
-      } catch(error){
-        this.isLoading = false;
-        switch(error.response.status) {
-          case 406:
-            if (error.response.data.fields[0] == 'name'){
-              this.messageName='A organization with this username already exists.';
-            }
-            // AÑADIR EL CASO EN EL QUE LOS GOALS Y LOS FACTORS SON MUY LARGOS
-            break;
-          case 400:
-            error.response.data.fields.forEach(field => {
-            switch(field) {
-              case 'name': 
-                this.messageName='The name cannot be empty.';
-                break;
-              case 'country':
-                this.messageCountry= 'Select a country.';
-                break;
-              case 'sector':
-                this.messageSector = 'Select a sector.';
-                break;
-              case 'website':
-                this.messageWebsite = 'Enter a URL website.';
-                break;
-              case 'goals':
-                this.messageGoals = 'Enter at least one success goal.';
-                break;
-              case 'factors':
-                this.messageFactors = 'Enter at least one critical success factor.';
-                break;
-              default:
-                break;
-              }
-            })
-            break;
-        }
-      }
-    },
     getOrganizationForEdit: async function(row) {
       this.action = 'edit';
         try {
@@ -420,7 +368,6 @@ export default {
     },
     removeSelectedOrganizations: async function() {
       try {
-        console.log(this.organizationsSelected)
         const response = await axiosInstance.delete(`http://localhost:3000/organizations`, {
           data: {organizations: this.organizationsSelected}
         });
@@ -508,42 +455,75 @@ export default {
           this.isModalActive = false;
       } catch (error) {
         this.isLoading = false;
-        switch(error.response.status) {
-          case 406:
-            if (error.response.data.fields[0] == 'name'){
-              this.messageName='A organization with this username already exists.';
-            }
-            // AÑADIR EL CASO EN EL QUE LOS GOALS Y LOS FACTORS SON MUY LARGOS
-            break;
-          case 400:
-            error.response.data.fields.forEach(field => {
-            switch(field) {
-              case 'name': 
-                this.messageName='The name cannot be empty.';
-                break;
-              case 'country':
-                this.messageCountry= 'Select a country.';
-                break;
-              case 'sector':
-                this.messageSector = 'Select a sector.';
-                break;
-              case 'website':
-                this.messageWebsite = 'Enter a URL website.';
-                break;
-              case 'goals':
-                this.messageGoals = 'Enter at least one success goal.';
-                break;
-              case 'factors':
-                this.messageFactors = 'Enter at least one critical success factor.';
-                break;
-              default:
-                break;
-              }
-            })
-            break;
-        }
+        this.handleErrors(error);
       }
     },
+    editOrganization: async function() {
+      try {
+        this.isLoading = true;
+        var organization = {
+          'name': this.name,
+          'description': this.description,
+          'country': this.country,
+          'sector': this.sector,
+          'rangeEmployees': this.rangeEmployees,
+          'website': this.website,
+          'goals': this.goals,
+          'factors': this.factors,
+          'id': this.idOrganization,
+          }
+        const response = await axiosInstance.put(`http://localhost:3000/organizations/${this.idOrganization}`, {
+          organization: organization,
+        });
+        this.isLoading = false;
+        this.isModalActive = false;
+        this.getOrganizations();
+      } catch(error){
+        this.isLoading = false;
+        this.handleErrors(error);
+      }
+    },
+    handleErrors: function(error) {
+      switch(error.response.status) {
+        case 406:
+          if (error.response.data.errors != undefined && error.response.data.errors.some(e => e.path === 'organization.goals')) {
+            this.messageGoals = 'Goals are too long. Maximum length is 1000 characters.';
+          }
+          if (error.response.data.errors != undefined && error.response.data.errors.some(e => e.path === 'organization.factors')) {
+            this.messageFactors = 'Factors are too long. Maximum length is 1000 characters.';
+          }
+          if (error.response.data.fields[0] == 'name'){
+            this.messageName='A organization with this username already exists.';
+          }
+          break;
+        case 400:
+          error.response.data.errors.forEach(field => {
+          switch(field.path) {
+            case 'organization.name': 
+              this.messageName='The name cannot be empty.';
+              break;
+            case 'organization.country':
+              this.messageCountry= 'Select a country.';
+              break;
+            case 'organization.sector':
+              this.messageSector = 'Select a sector.';
+              break;
+            case 'organization.website':
+              this.messageWebsite = 'Enter a URL website.';
+              break;
+            case 'organization.goals':
+              this.messageGoals = 'Enter at least one success goal.';
+              break;
+            case 'organization.factors':
+              this.messageFactors = 'Enter at least one critical success factor.';
+              break;
+            default:
+              break;
+            }
+          })
+          break;
+      }
+    }
   },
 }
 

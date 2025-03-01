@@ -1,5 +1,5 @@
 class Organization {
-    constructor(name, description, country, sector, rangeEmployees, website, goals, factors) {
+    constructor(name, description, country, sector, rangeEmployees, website, goals) {
         this.name = name;
         this.description = description;
         this.country = country;
@@ -7,7 +7,6 @@ class Organization {
         this.rangeEmployees = rangeEmployees;
         this.website = website;
         this.goals = goals.join(";");
-        this.factors = factors.join(";");
     }
 }
 

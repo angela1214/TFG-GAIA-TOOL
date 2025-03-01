@@ -21,11 +21,11 @@ const organizationsValidator = [
 
   body('organization.goals')
     .notEmpty().withMessage('Goals are required.')
-    .isLength({ min: 1, max: 1000 }).withMessage('Goals must be between 1 and 1000 characters.'),
+    .custom((value) => value.length > 0).withMessage('Goals must be between 1 and 1000 characters.'),
 
   body('organization.factors')
     .notEmpty().withMessage('Factors are required.')
-    .isLength({ min: 1, max: 1000 }).withMessage('Factors must be between 1 and 1000 characters.')
+    .custom((value) => value.length > 0).withMessage('Factors must be between 1 and 1000 characters.'),
 ];
 
 module.exports = organizationsValidator;
