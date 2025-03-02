@@ -12,7 +12,7 @@ async function getAll() {
 
 async function getByName(name) {
   try {
-    var results = await pool.promise().query("SELECT * FROM organization WHERE name = ?", [name]);
+    var results = await pool.promise().query("SELECT * FROM organization o WHERE o.name = ?", [name]);
     if (results[0][0] != undefined){
       console.log("\x1b[35m%s\x1b[0m",`[app db] Getting organization by name with id = ${JSON.stringify(results[0][0].id)}: ${JSON.stringify(results[0][0])}`);
     } else {
@@ -36,7 +36,7 @@ async function getById(id) {
 
 async function add(organization) {
   try {
-    const [result] = await pool.promise().query("INSERT INTO organization (name, description, country, sector, rangeEmployees, website, goals) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    var results = await pool.promise().query("INSERT INTO organization (name, description, country, sector, rangeEmployees, website, goals) VALUES (?, ?, ?, ?, ?, ?, ?)",
         [
           organization.name,            
           organization.description,     
@@ -48,7 +48,7 @@ async function add(organization) {
         ]
       );
     console.log("\x1b[35m%s\x1b[0m",`[app db] Organization with id = ${results[0].insertId} inserted: ${JSON.stringify(organization)}`);
-    return result.insertId;
+    return results[0].insertId;
   } catch (error) {
     throw(error);
   }
@@ -56,7 +56,7 @@ async function add(organization) {
 
 async function update(organization) {
   try {
-    let results = await pool.promise().query(
+    var results = await pool.promise().query(
       "UPDATE organization SET name = ?, description = ?, country = ?, sector = ?, rangeEmployees = ?, website = ?, goals = ? WHERE id = ?",
       [
         organization.name,
@@ -78,7 +78,7 @@ async function update(organization) {
 
 async function remove(id) {
   try {
-    let results = await pool.promise().query("DELETE FROM organization WHERE id = ?", [id]);
+    var results = await pool.promise().query("DELETE FROM organization WHERE id = ?", [id]);
     console.log("\x1b[35m%s\x1b[0m",`[app db] Organization with id = ${id} removed: ${JSON.stringify(results)}`);
     return results; 
   } catch (error) {

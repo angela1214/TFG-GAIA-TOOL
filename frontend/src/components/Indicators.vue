@@ -187,7 +187,7 @@
         checkbox-type='is-primary'
         >
         <b-table-column field="id" label="ID" numeric sortable sticky headerClass='is-sticky-header' v-slot="props">
-          {{ props.row.id }}
+          I{{ props.row.id }}
         </b-table-column>
         <b-table-column field="name" label="Name" sortable sticky headerClass='is-sticky-header' v-slot="props">
           {{ props.row.name }}

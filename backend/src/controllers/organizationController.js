@@ -8,7 +8,7 @@ async function create_organization(req, res) {
     const errors = validationResult(req);
 
     if (!errors.isEmpty()) {
-        console.error("Organization not added: there are errors in atributes ", errors.array());
+        console.log("\x1b[31m%s\x1b[0m", `[organizationController] Organization not added: there are errors in atributes ${errors.array()}`);
         return res.status(400).json({ errors: errors.array() });
     }
 
@@ -22,7 +22,6 @@ async function create_organization(req, res) {
     const totalLengthG = organization.goals.reduce((sum, item) => {
         return sum + item.length;
     }, 0);
-    console.log("Goals: ", totalLengthG)
 
     if (totalLengthG > 1000) {
         errorG = true;
@@ -33,7 +32,6 @@ async function create_organization(req, res) {
     const totalLengthF = organization.factors.reduce((sum, item) => {
         return sum + item.length;
     }, 0);
-    console.log("Factors: ", totalLengthF)
 
     if (totalLengthF > 1000) {
         errorF = true;
@@ -41,92 +39,61 @@ async function create_organization(req, res) {
         customFields.push('factors');
     }
 
-    if (errorG || errorF){
-        return res.status(406).json({ 
-            message: customMessage,
-            fields: customFields,
-        });
+    if (errorG || errorF) {
+        return res.status(406).json({ message: customMessage, fields: customFields });
     }
 
     try {
-        
+
         const existingOrganization = await organizationRepository.getByName(organization.name);
 
         if (existingOrganization != undefined) {
-            console.error("Organization not added: invalid name's organization")
-            return res.status(406).json({ 
-                title: 'Create Organization',
-                message: "Error: invalid name's organization",
-                fields: ['name'],
-            });
+            console.log("\x1b[31m%s\x1b[0m", `[organizationController] Organization not added: invalid name's organization`)
+            return res.status(406).json({ title: 'Create Organization', message: "Error: invalid name's organization", fields: ['name'] });
         }
 
         const newOrganization = new Organization(
-            organization.name, 
-            organization.description, 
-            organization.country, 
-            organization.sector, 
-            organization.rangeEmployees, 
-            organization.website, 
+            organization.name,
+            organization.description,
+            organization.country,
+            organization.sector,
+            organization.rangeEmployees,
+            organization.website,
             organization.goals,
         );
-            
+
         // Llamamos al repositorio para agregar la nueva organización
+        console.log("\x1b[34m%s\x1b[0m", `[organizationController] The organization doesn't exists in app db. Creating organization...`)
         const organizationId = await organizationRepository.add(newOrganization);
 
         if (organizationId == null) {
-            console.error("Organization not added: an error has occurred adding the organization with name ", organization.name," in the database")
-            return res.status(406).json({ 
-                title: 'Create Organization',
-                message: "Error: invalid name's organization",
-                fields: ['name'],
-            });
+            console.log("\x1b[31m%s\x1b[0m", `[organizationController] Organization not added: an error has occurred adding the organization with name ${organization.name} in the app db`)
+            return res.status(406).json({ title: 'Create Organization', message: "Error: invalid name's organization", fields: ['name'] });
         }
 
-        console.log("Organization added in app db with id = ", organizationId);
-
-        for (const factor of organization.factors){
-            var existsFact = undefined;
-            existsFact = await factorRepository.getByName(factor, organizationId);
+        for (const factor of organization.factors) {
             var response = null;
-        
-            if (existsFact == undefined){
-                response = await factorRepository.add(factor, organizationId);
-            }
-            var error=false;
-            if (response==null) {
-                error=true;
-                console.error("Critical factor not added: an error has ocurred adding the critical factor {", factor, "} in the database");
+
+            console.log("\x1b[34m%s\x1b[0m", `[organizationController] Creating critical factor...`)
+            response = await factorRepository.add(factor, organizationId);
+
+            var error = false;
+            if (response == null) {
+                error = true;
+                console.log("\x1b[31m%s\x1b[0m", `[organizationController] Critical factor not added: an error has ocurred adding the critical factor ${factor} in the app db`);
                 break;
-            } else {
-                console.log("Critical factor added in app db with id = ", response);
-            }
-        } 
-
-        if (error){
-            const removedOrg = await organizationRepository.remove(organizationId);
-            if (removedOrg != undefined){
-                console.log("Organization with id = ", organizationId, "removed successfully");
-            } else {
-                console.log("Organization with id = ", organizationId, "not removed");
             }
         }
+
         if (!error) {
-            return res.status(201).json({
-                title: 'Create Organization',
-                message: 'Organization created successfully',
-                id: organizationId,
-            });
+            return res.status(201).json({ title: 'Create Organization', message: 'Organization created successfully', id: organizationId });
         } else {
-            return res.status(406).json({ 
-                message: "Error: invalid critical factors",
-                fields: ['factors'],
-            });
+            console.log("\x1b[34m%s\x1b[0m", `[organizationController] Error in app db. Removing organization...`)
+            const removedOrg = await organizationRepository.remove(organizationId);
+            return res.status(406).json({ message: "Error: invalid critical factors", fields: ['factors'] });
         }
-
-
     } catch (error) {
-        console.error(error);
+        console.log("\x1b[31m%s\x1b[0m", `[organizationController] Error in app db ${error}`)
         return res.status(500).json({ message: 'Server error' });
     }
 }
@@ -135,26 +102,19 @@ async function get_all_organizations(req, res) {
     try {
 
         const organizations = await organizationRepository.getAll();
-        
-        console.log("Getting data organizations from app db")
 
-        for (const organization of organizations){
+        for (const organization of organizations) {
             let cf = [];
+            console.log("\x1b[34m%s\x1b[0m", `[organizationController] Getting critical factors from organization with id = ${organization.id} ...`)
             const factors = await factorRepository.getNameByOrganization(organization.id);
-            console.log("Getting factors organization with id = ", organization.id,"from app db")
             const names = factors.map(factor => factor.name);
             cf.push(...names);
             organization.factors = cf.join(";");
         }
-        
-        
-        return res.status(200).json({
-            title: 'All Organizations',
-            message: 'Organizations fetched successfully',
-            organizations: organizations
-        });
+
+        return res.status(200).json({ title: 'All Organizations', message: 'Organizations fetched successfully', organizations: organizations });
     } catch (error) {
-        console.error(error);
+        console.log("\x1b[31m%s\x1b[0m", `[organizationController] Error in the server ${error}`)
         return res.status(500).json({ message: 'Error in the server' });
     }
 }
@@ -167,60 +127,44 @@ async function get_organization(req, res) {
         const organization = await organizationRepository.getById(id);
 
         if (!organization) {
-            return res.status(404).json({
-                title: 'Get Organization',
-                message: 'Organization not found'
-            });
+            return res.status(404).json({ title: 'Get Organization', message: 'Organization not found' });
         }
-
-        console.log("Getting data organization from app db")
 
         let cf = [];
         const factors = await factorRepository.getNameByOrganization(organization.id);
-        console.log("Getting factors organization with id = ", organization.id,"from app db")
+        console.log("\x1b[34m%s\x1b[0m", `[organizationController] Getting critical factors from organization with id = ${organization.id} ...`)
         const names = factors.map(factor => factor.name);
         cf.push(...names);
         organization.factors = cf.join(";");
 
-        return res.status(200).json({
-            title: 'Get Organization',
-            message: 'Organization fetched successfully',
-            organization: organization
-        });
+        return res.status(200).json({ title: 'Get Organization', message: 'Organization fetched successfully', organization: organization });
     } catch (error) {
-        console.error(error);
+        console.log("\x1b[31m%s\x1b[0m", `[organizationController] Error in app db ${error}`)
         return res.status(500).json({ message: 'Error in the server' });
     }
 }
 
 async function update_organization(req, res) {
-    
+
     const errors = validationResult(req);
 
     if (!errors.isEmpty()) {
         return res.status(400).json({ errors: errors.array() });
     }
 
-    const { organization } = req.body;    
+    const { organization } = req.body;
 
-    if (organization.factors.length==0){
-        return res.status(406).json({ 
-            message: "Error: invalid critical factors",
-            fields: ['factors'],
-        });
+    if (organization.factors.length == 0) {
+        return res.status(406).json({ message: "Error: invalid critical factors", fields: ['factors'] });
     }
-    
+
     try {
-        
+
         const existingOrganization = await organizationRepository.getByName(organization.name);
         if (existingOrganization != undefined && existingOrganization.id != organization.id) {
-            return res.status(406).json({ 
-                title: 'Create Organization',
-                message: "Error: invalid name's organization",
-                fields: ['name'],
-            });
+            return res.status(406).json({ title: 'Create Organization', message: "Error: invalid name's organization", fields: ['name'] });
         }
-    
+
         organization.goals = organization.goals.join(";");
         const copyFactors = [...organization.factors];
         delete organization.factors;
@@ -228,22 +172,18 @@ async function update_organization(req, res) {
 
         const factorsOrg = await factorRepository.getIdByOrganization(organization.id);
 
-        for(const factor of factorsOrg){
+        for (const factor of factorsOrg) {
             await factorRepository.remove(factor.id);
         }
-        
-        for (const fc of copyFactors){
+
+        for (const fc of copyFactors) {
             await factorRepository.add(fc, organization.id);
         }
 
-        return res.status(202).json({
-            title: 'Update Organization',
-            message: 'Organization updated successfully',
-            id: idOrganizationUpdated,
-        });
+        return res.status(202).json({ title: 'Update Organization', message: 'Organization updated successfully', id: idOrganizationUpdated });
 
-    } catch (error){
-        console.error(error);
+    } catch (error) {
+        console.log("\x1b[31m%s\x1b[0m", `[organizationController] Error in app db ${error}`)
         return res.status(500).json({ message: 'Error in the server' });
     }
 
@@ -253,42 +193,50 @@ async function delete_organization(req, res) {
     const { id } = req.params;
     try {
         const existOrg = await organizationRepository.getById(id);
-        if (existOrg == undefined){
-            return res.status(404).json({ 
-                title: 'Remove Organization',
-                message: 'Organization not found',
-            });
+        if (existOrg == undefined) {
+            return res.status(404).json({ title: 'Remove Organization', message: 'Organization not found' });
+        }
+
+        const factorsOrg = await factorRepository.getIdByOrganization(id);
+
+        console.log("\x1b[34m%s\x1b[0m", `[organizationController] Removing critical factors from organization with id = ${id} ...`)
+        
+        for (const factor of factorsOrg) {
+            await factorRepository.remove(factor.id);
         }
 
         const removed = await organizationRepository.remove(id);
 
-        return res.status(200).json({
-            title: 'Remove Organization',
-            message: 'Organization removed successfully',
-            id: removed,
-        });
+        return res.status(200).json({ title: 'Remove Organization', message: 'Organization removed successfully', id: removed });
     } catch (error) {
-        console.log(error)
+        console.log("\x1b[31m%s\x1b[0m", `[organizationController] Error in app db ${error}`)
+        return res.status(500).json({ message: 'Error in the server' });
     }
 }
 
-async function delete_all_organizations(req, res){
+async function delete_all_organizations(req, res) {
 
     const { organizations } = req.body;
 
-    if (organizations == undefined || organizations.length == 0){
-        return res.status(500).json({
-            title: 'Remove selected organizations',
-            message: "Any organization selected",
-        });
+    if (organizations == undefined || organizations.length == 0) {
+        return res.status(500).json({ title: 'Remove selected organizations', message: "Any organization selected" });
     }
     try {
         var notRemoved = [...organizations];
-        i=0;
-        for (const organization of organizations){
+        i = 0;
+        for (const organization of organizations) {
             const existOrg = await organizationRepository.getById(organization.id);
             var response = null;
-            if (existOrg != undefined){
+            if (existOrg != undefined) {
+
+                const factorsOrg = await factorRepository.getIdByOrganization(organization.id);
+
+                console.log("\x1b[34m%s\x1b[0m", `[organizationController] Removing critical factors from organization with id = ${organization.id} ...`)
+                
+                for (const factor of factorsOrg) {
+                    await factorRepository.remove(factor.id);
+                }
+
                 response = await organizationRepository.remove(organization.id);
             }
             if (response != null) {
@@ -297,19 +245,13 @@ async function delete_all_organizations(req, res){
                 i++;
             }
         }
-        if (Object.keys(notRemoved).length == 0){
-            return res.status(200).json({
-                title: 'Remove selected organizations',
-                message: 'Organizations removed successfully',
-            });
+        if (Object.keys(notRemoved).length == 0) {
+            return res.status(200).json({ title: 'Remove selected organizations', message: 'Organizations removed successfully' });
         } else {
-            return res.status(406).json({
-                title: 'Remove selected organizations',
-                message: "It's not possible to remove some organizations",
-                organizations: notRemoved,
-            });
+            return res.status(406).json({ title: 'Remove selected organizations', message: "It's not possible to remove some organizations", organizations: notRemoved });
         }
     } catch (error) {
+        console.log("\x1b[31m%s\x1b[0m", `[organizationController] Error in app db ${error}`)
         return res.status(500).json({ message: 'Error in the server' });
     }
 }

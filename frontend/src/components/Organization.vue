@@ -62,16 +62,22 @@
             <b-select 
               id="country"
               v-model="country"
-              placeholder="Select a country"
+              placeholder="Search or select a country"
               icon="earth"
               @input="messageCountry=''"
+              expanded 
+              filterable
               >
-                <option 
-                  v-for="(value, index) in countries"
-                  :value="value"
-                >
-                  {{ value }}
-                </option>
+                <optgroup label="Popular Countries">
+                  <option v-for="(country, index) in popularCountries" :value="country">
+                    {{ country }}
+                  </option>
+                </optgroup>
+                  <optgroup label="All Countries">
+                    <option v-for="(country, index) in countries" :value="country">
+                    {{ country }}
+                  </option>
+                </optgroup>
             </b-select>
           </b-field>
           <b-field 
@@ -279,6 +285,7 @@
 
 <script>
 import axiosInstance from '@/services/axiosInstance';
+import countriesData from '@/assets/countries.json';
 
 export default {
   name: 'Organizations',
@@ -300,7 +307,8 @@ export default {
       factors: [],
       
       isLoading: false,
-      countries: ["Spain", "Cuba"],
+      countries: countriesData.countries,
+      popularCountries: ["Spain", "Cuba", "United Kingdom", "United States of America"],
       sectors: ["Agriculture", "ICT company", "Manufacturing", "Educational", "Health service", "Service", "Transport"],
       rangesEmployees: ["0", "From 1 to 9", "From 10 to 49", "From 50 to 249", "From 250 to 999", "+ 1000"],
       osGoals: null,
