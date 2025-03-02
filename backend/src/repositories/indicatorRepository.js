@@ -18,7 +18,6 @@ async function getByName(name) {
     } else {
       console.log("\x1b[35m%s\x1b[0m",`[repository] Getting indicator by name doesn't exist`);
     }
-    
     return results[0][0];
   } catch (error) {
     throw (error);

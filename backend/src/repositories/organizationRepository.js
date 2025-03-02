@@ -2,8 +2,9 @@ const pool = require("../config/databaseApp");
 
 async function getAll() {
   try {
-    var org = await pool.promise().query("SELECT * FROM organization");
-    return org[0]; 
+    var results = await pool.promise().query("SELECT * FROM organization");
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Getting all organizations: ${JSON.stringify(results[0])}`);
+    return results[0]; 
   } catch (error) {
     throw(error);
   }
@@ -11,8 +12,13 @@ async function getAll() {
 
 async function getByName(name) {
   try {
-    var org = await pool.promise().query("SELECT * FROM organization WHERE name = ?", [name]);
-    return org[0][0]; 
+    var results = await pool.promise().query("SELECT * FROM organization WHERE name = ?", [name]);
+    if (results[0][0] != undefined){
+      console.log("\x1b[35m%s\x1b[0m",`[app db] Getting organization by name with id = ${JSON.stringify(results[0][0].id)}: ${JSON.stringify(results[0][0])}`);
+    } else {
+      console.log("\x1b[35m%s\x1b[0m",`[app db] Getting organization by name doesn't exist`);
+    }
+    return results[0][0]; 
   } catch (error) {
     throw(error);
   }
@@ -20,8 +26,9 @@ async function getByName(name) {
 
 async function getById(id) {
   try {
-    var org = await pool.promise().query("SELECT * FROM organization WHERE id = ?", [id]);
-    return org[0][0]; 
+    var results = await pool.promise().query("SELECT * FROM organization WHERE id = ?", [id]);
+    console.log("\x1b[35m%s\x1b[0m",`[repository] Getting organization by id = ${JSON.stringify(results[0][0].id)}: ${JSON.stringify(results[0][0])}`);
+    return results[0][0]; 
   } catch (error) {
     throw(error);
   }
@@ -40,7 +47,8 @@ async function add(organization) {
           organization.goals,
         ]
       );
-      return result.insertId;
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Organization with id = ${results[0].insertId} inserted: ${JSON.stringify(organization)}`);
+    return result.insertId;
   } catch (error) {
     throw(error);
   }
@@ -48,7 +56,7 @@ async function add(organization) {
 
 async function update(organization) {
   try {
-    let updated = await pool.promise().query(
+    let results = await pool.promise().query(
       "UPDATE organization SET name = ?, description = ?, country = ?, sector = ?, rangeEmployees = ?, website = ?, goals = ? WHERE id = ?",
       [
         organization.name,
@@ -61,7 +69,8 @@ async function update(organization) {
         organization.id
       ]
     );
-    return updated[0];
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Organization with id = ${organization.id} updated: ${JSON.stringify(results[0])}`);
+    return results[0];
   } catch (error) {
     throw error;
   }
@@ -69,8 +78,9 @@ async function update(organization) {
 
 async function remove(id) {
   try {
-    let removed = await pool.promise().query("DELETE FROM organization WHERE id = ?", [id]);
-    return removed; 
+    let results = await pool.promise().query("DELETE FROM organization WHERE id = ?", [id]);
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Organization with id = ${id} removed: ${JSON.stringify(results)}`);
+    return results; 
   } catch (error) {
     throw(error);
   }
@@ -81,6 +91,6 @@ module.exports = {
   getById,
   getByName,
   add,
-  update,
   remove,
+  update
 }
