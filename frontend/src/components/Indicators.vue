@@ -52,18 +52,19 @@
             :message=messageDimension
           >
             <b-select 
-              id="dimension"
               v-model="dimension"
-              placeholder="Select a dimension"
-              @input="messageDimension=''"
-              >
-                <option 
-                  v-for="(value, index) in dimensions"
-                  :value="value"
-                >
-                  {{ value }}
-                </option>
+              expanded 
+              filterable 
+              placeholder="Select or add a dimension"
+              @input="messageDimension=''">
+              <option v-for="(dimension, index) in dimensions" :key="index" :value="dimension">
+                {{ dimension }}
+              </option>
             </b-select>
+            <div class="add-dimension">
+              <b-input v-model="newDimension" placeholder="Add a new dimension" @input="messageDimension=''" @keyup.enter="addDimension"></b-input>
+              <b-button @click="addDimension" type="is-primary" outlined>Add</b-button>
+            </div>
           </b-field>
           <b-field
             label="Formula"
@@ -75,8 +76,7 @@
               id="formula"
               v-model="formula"
               placeholder="Enter indicator's formula" 
-              type="text"
-              icon="function"
+              type="textarea"
               :icon-right="formula != '' && formula != null ? 'close-circle' : ''"
               icon-right-clickable
               @icon-right-click="formula=''"
@@ -106,7 +106,7 @@
             </b-select>
           </b-field>
           <b-field 
-            label="Unit of measure" 
+            label="Unit of measurement" 
             for="measure"
             :type="messageMeasure != '' ? 'is-danger': ''"
             :message=messageMeasure
@@ -114,7 +114,7 @@
             <b-input
               id="measure"
               v-model="measure"
-              placeholder="Enter indicator's unit of measure"
+              placeholder="Enter indicator's unit of measurement"
               :icon-right="measure != '' && measure != null ? 'close-circle' : ''"
               icon-right-clickable
               @icon-right-click="measure=''"
@@ -192,6 +192,9 @@
         <b-table-column field="name" label="Name" sortable sticky headerClass='is-sticky-header' v-slot="props">
           {{ props.row.name }}
         </b-table-column>
+        <b-table-column field="dimension" label="Dimension" sortable sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.dimension }}
+        </b-table-column>
         <b-table-column field="goal" label="Goal" sortable sticky headerClass='is-sticky-header' v-slot="props">
           {{ props.row.goal }}
         </b-table-column>
@@ -210,6 +213,9 @@
           v-slot="props"
         >
           {{ props.row.formula }}
+        </b-table-column>
+        <b-table-column field="level" label="Level" sortable sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.level }}
         </b-table-column>
         <b-table-column v-if="userRole=='admin' || userRole=='chief auditor'" field="actions" label="Actions" headerClass='is-sticky-header'v-slot="props" width="110">
           <b-button class="mdi mdi-pencil" type="is-dark" inverted @click="getIndicatorForEdit(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
@@ -245,8 +251,10 @@ export default {
       frequency: null,
       level_of_reference: null,
       
+      errorImporting: null,
       isLoading: false,
       dimensions: ["Economic", "Social", "Enviromental", "Institutional", "Technological Innovation"],
+      newDimension: '',
       goals: ["Minimize", "Maximize"],
       frequencies: ["Daily", "Weekly", "Monthly", "Quarterly", "Annual"],
       
@@ -279,6 +287,7 @@ export default {
         this.messageFrequency = '';
         this.indicatorsSelected = [];
         this.idIndicator = null;
+        this.newDimension = '';
       }
     }
   },
@@ -288,31 +297,52 @@ export default {
     this.getIndicators();
   },
   methods: {
-    importCSV(file) {
+    addDimension() {
+      if (this.newDimension && !this.dimensions.includes(this.newDimension)) {
+        this.dimensions.push(this.newDimension);
+        this.dimension = this.newDimension;
+        this.newDimension = "";
+      }
+    },
+    async importCSV(file) {
       Papa.parse(file, {
         complete: (result) => {
-          this.data = result.data;  // Asignar los datos del archivo CSV al array `data`
+          result.data.forEach(ind => {
+            this.name = ind.name;
+            this.dimension = ind.dimension;
+            this.formula = ind.formula;
+            this.goal = ind.goal;
+            this.measure = ind.measure;
+            this.frequency = ind.frequency;
+            this.level_of_reference = ind.level_of_reference;
+            this.addIndicator();
+          });
         },
-        header: true, // Si el CSV tiene una fila de encabezado
+        header: true,
       });
     },
     importExcel(file) {
       const reader = new FileReader();
-
       reader.onload = (e) => {
         const data = e.target.result;
         const workbook = XLSX.read(data, { type: 'binary' });
 
-        // Leer la primera hoja del libro Excel
         const sheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
         
-        // Convertir la hoja a un arreglo de objetos
         const jsonData = XLSX.utils.sheet_to_json(worksheet);
-        this.data = jsonData;  // Asignar los datos del archivo Excel al array `data`
+        jsonData.forEach(ind => {
+          this.name = ind.name;
+          this.dimension = ind.dimension;
+          this.formula = ind.formula;
+          this.goal = ind.goal;
+          this.measure = ind.measure;
+          this.frequency = ind.frequency;
+          this.level_of_reference = ind.level_of_reference;
+          this.addIndicator();
+        });
       };
-
-      reader.readAsBinaryString(file); // Leer el archivo como una cadena binaria
+      reader.readAsArrayBuffer(file);
     },
     handleFileUpload(event) {
       const file = event.target.files[0];
@@ -342,63 +372,6 @@ export default {
         this.$refs.fileInputCSV.click();
       } else if (this.fileType === 'excel') {
         this.$refs.fileInputExcel.click();
-      }
-    },
-    editIndicator: async function() {
-      try {
-        this.isLoading = true;
-        var indicator = {
-          'name': this.name,
-          'dimension': this.dimension,
-          'formula': this.formula,
-          'goal': this.goal,
-          'measure': this.measure,
-          'frequency': this.frequency,
-          'level': this.level_of_reference,
-          'id': this.idIndicator
-        }
-        console.log(indicator)
-        const response = await axiosInstance.put(`http://localhost:3000/indicators/${this.idIndicator}`, {
-          indicator: indicator,
-        });
-        this.isLoading = false;
-        this.isModalActive = false;
-        this.getIndicators();
-      } catch(error){
-        this.isLoading = false;
-        switch(error.response.status) {
-          case 406:
-            if (error.response.data.fields[0] == 'name'){
-              this.messageName='A indicator with this name already exists.';
-            }
-            break;
-          case 400:
-            error.response.data.fields.forEach(field => {
-            switch(field) {
-              case 'name': 
-                this.messageName='The name cannot be empty.';
-                break;
-              case 'dimension':
-                this.messageDimension= 'Select a dimension.';
-                break;
-              case 'goal':
-                this.messageGoal = 'Select a goal.';
-                break;
-              case 'formula':
-                this.messageFormula = 'The formula cannot be empty.';
-                break;
-              case 'goals':
-                this.messageMeasure = 'Introduce a unit of measure.';
-                break;
-              case 'frequency':
-                this.messageFrequency = 'Select a frequency.';
-                break;
-              default:
-                break;
-              }
-            })
-            break;
-        }
       }
     },
     getIndicatorForEdit: async function(row) {
@@ -471,6 +444,36 @@ export default {
           this.isModalActive = false;
       } catch (error) {
         this.isLoading = false;
+        this.handleErrors(error);
+      }
+    },
+    editIndicator: async function() {
+      try {
+        this.isLoading = true;
+        var indicator = {
+          'name': this.name,
+          'dimension': this.dimension,
+          'formula': this.formula,
+          'goal': this.goal,
+          'measure': this.measure,
+          'frequency': this.frequency,
+          'level': this.level_of_reference,
+          'id': this.idIndicator
+        }
+        console.log(indicator)
+        const response = await axiosInstance.put(`http://localhost:3000/indicators/${this.idIndicator}`, {
+          indicator: indicator,
+        });
+        this.isLoading = false;
+        this.isModalActive = false;
+        this.getIndicators();
+      } catch(error){
+        this.isLoading = false;
+        this.handleErrors(error);
+      }
+    },
+    handleErrors: function(error){
+      if (this.isModalActive){
         switch(error.response.status) {
           case 406:
             if (error.response.data.fields[0] == 'name'){
@@ -478,24 +481,24 @@ export default {
             }
             break;
           case 400:
-            error.response.data.fields.forEach(field => {
-            switch(field) {
-              case 'name': 
+            error.response.data.errors.forEach(field => {
+            switch(field.path) {
+              case 'indicator.name': 
                 this.messageName='The name cannot be empty.';
                 break;
-              case 'dimension':
-                this.messageDimension= 'Select a dimension.';
+              case 'indicator.dimension':
+                this.messageDimension= 'Select or add a dimension.';
                 break;
-              case 'goal':
-                this.messageGoal = 'Select a goal.';
-                break;
-              case 'formula':
+              case 'indicator.formula':
                 this.messageFormula = 'The formula cannot be empty.';
                 break;
-              case 'goals':
-                this.messageMeasure = 'Introduce a unit of measure.';
+              case 'indicator.goal':
+                this.messageGoal = 'Select a goal.';
                 break;
-              case 'frequency':
+              case 'indicator.measure':
+                this.messageMeasure = 'Introduce a unit of measurement.';
+                break;
+              case 'indicator.frequency':
                 this.messageFrequency = 'Select a frequency.';
                 break;
               default:
@@ -503,6 +506,11 @@ export default {
               }
             })
             break;
+        }
+      } else {
+        this.errorImporting = {
+          indicator: JSON.parse(error.config.data).indicator,
+          error: (error.response.data.message != undefined) ? error.response.data.message : error.response.data.errors,
         }
       }
     },
@@ -605,6 +613,11 @@ ul {
   justify-content: flex-end;
 }
 
+.add-dimension {
+  display: flex;
+  gap: 10px;
+  margin-left: 10px;
+}
 
 </style>
 
