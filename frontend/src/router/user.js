@@ -26,7 +26,7 @@ const userRoutes = [
         meta: { requiresAuth: true } 
     }, 
     { 
-        path: '/configuration', 
+        path: '/settings', 
         name: 'Configuration',
         component: ConfigurationView,
         meta: { requiresAuth: true } 

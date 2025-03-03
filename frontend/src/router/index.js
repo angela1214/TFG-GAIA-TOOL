@@ -3,6 +3,7 @@ import Router from 'vue-router';
 import userRoutes from './user';
 import organizationRoutes from './organizations';
 import indicatorRoutes from './indicators';
+import procesessRoutes from './businessProcesess';
 
 Vue.use(Router);
 
@@ -12,6 +13,7 @@ const router = new Router({
         ...userRoutes,
         ...organizationRoutes,
         ...indicatorRoutes,
+        ...procesessRoutes,
         {
             path: '/:catchAll(.*)',
             redirect: '/welcome'

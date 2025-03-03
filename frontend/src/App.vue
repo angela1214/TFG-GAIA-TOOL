@@ -26,9 +26,6 @@
           <h1>
             {{ this.name }}
           </h1>
-          <b-button v-if="role == 'admin'" class="button-right" @click="onConfiguration">
-            <b-icon  class="icon-account" icon="mdi mdi-cog-box" size="is-medium"></b-icon>
-          </b-button>
           <b-dropdown class="custom-dropdown" aria-role="list" position="is-bottom-left" :mobile-modal=false>
               <template #trigger>
                 <b-button class="button-right">
@@ -143,9 +140,6 @@ export default {
     onHome: function() {
       this.$router.push("/home").catch((error)=>{this.manageError(error)});
     },
-    onConfiguration: function() {
-      this.$router.push("/configuration").catch((error)=>{this.manageError(error)});
-    },
     onLogin: function() {
       this.$router.push("/login").catch((error)=>{this.manageError(error)});
     },
@@ -170,7 +164,6 @@ export default {
       this.username = localStorage.getItem("username");
       this.id = localStorage.getItem("id");
       this.role = localStorage.getItem("role");
-      console.log(document.cookie);
     },
     isAuthenticated: function() {
       var token = localStorage.getItem("token");
@@ -303,7 +296,6 @@ export default {
 }
 
 .dropdown-content {
-  margin-right: 0.5rem !important;
   box-shadow: 0 0.5em 1em -0.125em rgba(10, 10, 10, 0.1), 0 0px 0 1px rgba(10, 10, 10, 0.15) !important;
 }
 

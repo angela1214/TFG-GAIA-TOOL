@@ -12,7 +12,7 @@
       </b-button>
       <b-menu>
       <b-menu-list class="menu-list">
-            <b-menu-item 
+            <!-- <b-menu-item 
             class="custom-item"
             v-for="item in menuItems" 
             :active="selectedItem.label === item.label ? true : false"
@@ -20,6 +20,48 @@
             :icon="item.icon"
             @click="selectItem(item)"
             >
+          </b-menu-item> -->
+
+          <b-menu-item
+            class="custom-item"
+            :active="selectedItem.label === 'Home' ? true : false"
+            :label="isCollapsed ? '' : 'Home'" 
+            icon="mdi mdi-home"
+            @click="selectItem({ label: 'Home', path: '/home'})"
+          >
+          </b-menu-item>
+          <b-menu-item
+            class="custom-item"
+            :active="selectedItem.label === 'Organizations' ? true : false"
+            :label="isCollapsed ? '' : 'Organizations'" 
+            icon="mdi mdi-office-building"
+            @click="selectItem({ label: 'Organizations', path: '/organizations' })"
+          >
+          </b-menu-item>
+          <b-menu-item
+            class="custom-item"
+            :active="selectedItem.label === 'Repository' ? true : false"
+            :label="isCollapsed ? '' : 'Repository'" 
+            icon="mdi mdi-finance"
+            @click="selectItem({ label: 'Repository', path: '/indicators'})"
+          >
+          </b-menu-item>
+          <b-menu-item
+            class="custom-item"
+            :active="selectedItem.label === 'Business Procesess' ? true : false"
+            :label="isCollapsed ? '' : 'Business Procesess'" 
+            icon="mdi mdi-handshake"
+            @click="selectItem({ label: 'Business Procesess', path: '/businessprocesess' })"
+          >
+          </b-menu-item>
+          <b-menu-item
+            class="custom-item"
+            v-if="role == 'admin'"
+            :active="selectedItem.label === 'Settings' ? true : false"
+            :label="isCollapsed ? '' : 'Settings'" 
+            icon="mdi mdi-cog-outline"
+            @click="selectItem({ label: 'Settings', path: '/settings' })"
+          >
           </b-menu-item>
         </b-menu-list>
       </b-menu>
@@ -37,12 +79,13 @@ export default {
        menuItems: [
         { label: 'Home', path: '/home', icon: 'mdi mdi-home'},
         { label: 'Organizations', path: '/organizations', icon: 'mdi mdi-office-building' },
-        { label: 'Indicators', path: '/indicators', icon:'mdi mdi-button-pointer'},
-        { label: 'Business Process', path: '/businessProcess', icon: 'mdi mdi-handshake' },
+        { label: 'Repository', path: '/indicators', icon:'mdi mdi-finance'},
+        { label: 'Business Procesess', path: '/businessprocesess', icon: 'mdi mdi-handshake' },
       ],
       isSmall: null,
       wantSmall: true,
       isMobile: null,
+      role: null,
     };
   },
   watch: {
@@ -68,9 +111,11 @@ export default {
       } else if(path == '/organizations'){
         this.selectedItem = { label: 'Organizations', path: '/organizations' };
       } else if (path == '/indicators'){
-        this.selectedItem = { label: 'Indicators', path: '/indicators' };
-      }else if (path == '/businessProcess'){
-        this.selectedItem = { label: 'Business Process', path: '/businessProcess' };
+        this.selectedItem = { label: 'Repository', path: '/indicators' };
+      } else if (path == '/businessprocesess'){
+        this.selectedItem = { label: 'Business Procesess', path: '/businessprocesess' };
+      } else if (path == '/settings'){
+        this.selectedItem = { label: 'Settings', path: '/settings' };
       }
     },
     selectItem(item) {
@@ -87,6 +132,7 @@ export default {
     (window.innerWidth <=710) ? this.isSmall = true : this.isSmall = false;
     (window.innerWidth <=420) ? this.isMobile = true : this.isMobile = false;
     window.addEventListener('resize', this.smallScreen);
+    this.role = localStorage.getItem('role');
   },
   beforeDestroy() {
     window.removeEventListener('resize', this.smallScreen);

@@ -9,6 +9,7 @@ var cors = require('cors');
 var usersRouter = require('./src/router/users');
 var organizationsRouter = require('./src/router/organizations');
 var indicatorsRouter = require('./src/router/indicators');
+var procesessRouter = require('./src/router/procesess');
 
 // Inicializa la aplicación Express
 var app = express();
@@ -33,6 +34,7 @@ app.use(cors({
 app.use(usersRouter);
 app.use(organizationsRouter);
 app.use(indicatorsRouter);
+app.use(procesessRouter);
 
 app.get("/api/v1", (req, res) => {
   res.json({ message: "Hola desde el servidor!" });

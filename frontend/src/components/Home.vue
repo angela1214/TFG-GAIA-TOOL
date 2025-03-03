@@ -16,10 +16,10 @@
       </div>
     </div>
     <div class="grid-item">
-      <div class="custome-card">
-        <img class="img-card" id="img-organisation" src="../assets/images/businessprocess.png" width="50" height="50">
-        <h1 class="title-card">GESTÍON DE PROCESOS DE NEGOCIO</h1>
-        <p class="description-card">Gestionar los datos de las organizaciones que serán evaluadas durante el proceso de auditoría</p>
+      <div class="custome-card" @click="onBusiness"> 
+        <img class="img-card" id="img-procesess" src="../assets/images/businessprocess.png" width="50" height="50">
+        <h1 class="title-card little-title">BUSINESS PROCESESS MANAGEMENT</h1>
+        <p class="description-card little-description">Managing the strategic, key and support procesess of organizations.</p>
       </div>
     </div>
     <div class="grid-item">
@@ -109,8 +109,8 @@ export default {
     onIndicators: function() {
       this.$router.push("/indicators").catch((error)=>{this.manageError(error)});
     },
-    onBusinessProcess: function() {
-      this.$router.push("/businessProcess").catch((error)=>{this.manageError(error)});
+    onBusiness: function() {
+      this.$router.push("/businessprocesess").catch((error)=>{this.manageError(error)});
     },    
     smallScreen: function() {
       (window.innerWidth <=420) ? this.isMobile = true : this.isMobile = false;
@@ -210,6 +210,15 @@ export default {
   .description-card {
     padding-bottom: 10px;
   }
+}
+
+.little-title {
+  padding-top: 10px !important;
+  margin-top: 0px !important;
+}
+
+.little-description {
+  margin-bottom: 15px !important;
 }
 
 .custome-card:hover {

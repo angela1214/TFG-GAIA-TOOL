@@ -53,15 +53,6 @@ CREATE TABLE `indicator` (
 -- al final tenemos una auditoria con un proceso de negocio que utiliza indicadores de determinado factor critico de exito de la org 
 -- con ID 1, pero quiere auditar la org con ID 2
 
--- RELATION: CRITICAL FACTOR - ORGANIZATION
--- CREATE TABLE `criticalFactor_organization` (
---   `factor` varchar(300) NOT NULL, -- Obligatorio
---   `organization` varchar(70) NOT NULL, -- Obligatorio
---   CONSTRAINT fk_indicator FOREIGN KEY (`indicator`) REFERENCES indicator(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
---   CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES businessProcess(`name`) ON DELETE CASCADE ON UPDATE CASCADE,
---   PRIMARY KEY (`indicator`, `process`)
--- );
-
 -- BUSINESS PROCESESS
 CREATE TABLE `businessProcess` (
   `id` SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -69,41 +60,18 @@ CREATE TABLE `businessProcess` (
   `type` varchar(50) NOT NULL, -- Obligatorio
   `map` blob,
   `responsible` varchar(50) NOT NULL, -- Obligatorio
-  PRIMARY KEY (`id`),
-  -- UNIQUE (`name`) REVISAR
+  PRIMARY KEY (`id`)
 );
 
 -- RELATION: INDICATOR - BUSINESS PROCESS
 CREATE TABLE `indicator_businessProcess` (
-  `indicator` varchar(50) NOT NULL, -- Obligatorio
-  `process` varchar(150) NOT NULL, -- Obligatorio
+  `indicator` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
+  `process` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
   CONSTRAINT fk_indicator FOREIGN KEY (`indicator`) REFERENCES indicator(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES businessProcess(`name`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES businessProcess(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   PRIMARY KEY (`indicator`, `process`)
 );
 
-
-
--- BUSINESS PROCESS
--- CREATE TABLE `businessProcess` (
---   `id` int NOT NULL DEFAULT (UUID()), -- Obligatorio
---   `name` varchar(50) NOT NULL, -- Obligatorio
---   `description` varchar(150) DEFAULT NULL,
---   `type` varchar(50) NOT NULL, -- Obligatorio
---   `map` blob,
---   `responsible` varchar(50) DEFAULT NULL, -- Obligatorio?
---   PRIMARY KEY (`id`),
---   UNIQUE (`name`)
--- );
-
--- -- RELATION: INDICATOR - BUSINESS PROCESS
--- CREATE TABLE `indicator_businessProcess` (
---   `indicator` varchar(50) NOT NULL, -- Obligatorio
---   `process` varchar(150) NOT NULL, -- Obligatorio
---   CONSTRAINT fk_indicator FOREIGN KEY (`indicator`) REFERENCES indicator(`name`) ON DELETE CASCADE ON UPDATE CASCADE,
---   CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES businessProcess(`name`) ON DELETE CASCADE ON UPDATE CASCADE,
---   PRIMARY KEY (`indicator`, `process`)
--- );
 
 -- CREATE ASSERTION RI_process_has_indicator
 -- CHECK (NOT EXISTS (SELECT * FROM businessProcess
