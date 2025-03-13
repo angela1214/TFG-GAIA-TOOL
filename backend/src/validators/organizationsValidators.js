@@ -8,7 +8,7 @@ const organizationsValidator = [
 
   body('organization.country')
     .notEmpty().withMessage('Country is required.')
-    .isLength({ min: 1, max: 20 }).withMessage('Country must be between 1 and 20 characters.'),
+    .isLength({ min: 1, max: 70 }).withMessage('Country must be between 1 and 70 characters.'),
 
   body('organization.sector')
     .notEmpty().withMessage('Sector is required.')
@@ -21,11 +21,13 @@ const organizationsValidator = [
 
   body('organization.goals')
     .notEmpty().withMessage('Goals are required.')
-    .custom((value) => value.length > 0).withMessage('Goals must be between 1 and 1000 characters.'),
+    .isLength({ min: 1, max: 1000 }).withMessage('Goals must be between 1 and 1000 characters.'),
 
   body('organization.factors')
     .notEmpty().withMessage('Factors are required.')
-    .custom((value) => value.length > 0).withMessage('Factors must be between 1 and 1000 characters.'),
+    .custom((factors) => factors.every(factor => factor && factor.name && factor.organization))
+    .withMessage('Each factor must have a valid name and organization.'),
+
 ];
 
 module.exports = organizationsValidator;

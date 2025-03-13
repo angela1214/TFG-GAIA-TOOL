@@ -5,7 +5,7 @@ const indicatorsValidator = [
   body('indicator.name')
     .isString().withMessage('The name must be a string.')
     .notEmpty().withMessage('The name is required.')
-    .isLength({ max: 100 }).withMessage('The name must be at most 100 characters long.'),
+    .isLength({ max: 200 }).withMessage('The name must be at most 200 characters long.'),
 
   body('indicator.dimension')
     .isString().withMessage('The dimension must be a string.')
