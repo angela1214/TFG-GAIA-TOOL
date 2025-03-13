@@ -50,7 +50,7 @@ CREATE TABLE `indicator` (
 );
 
 -- BUSINESS PROCESESS
-CREATE TABLE `businessProcess` (
+CREATE TABLE `businessprocess` (
   `id` SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` varchar(70) NOT NULL, -- Obligatorio
   `type` varchar(50) NOT NULL, -- Obligatorio

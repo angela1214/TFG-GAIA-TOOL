@@ -1,53 +1,24 @@
 const pool = require("../config/databaseApp");
 
-
 async function getAll() {
   try {
-    let results = await pool.promise().query("SELECT * FROM businessprocess");
+    var results = await pool.promise().query("SELECT * FROM businessprocess");
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Getting all business process: ${JSON.stringify(results[0])}`);
     return results[0]; 
   } catch (error) {
     throw(error);
   }
 }
 
-async function add(process) {
+async function getByName(name) {
   try {
-    await pool.promise().query("INSERT INTO businessprocess (name, type, map, responsible) VALUES (?,?,?,?)",
-    [
-      process.name,
-      process.type,
-      process.map,
-      process.responsible
-    ]
-    ); 
-  } catch (error) {
-    throw(error);
-  }
-}
-
-
-async function get(nombre) {
-  try {
-    var pn = await pool.promise().query("SELECT * FROM businessprocess p WHERE p.nombre = ?", nombre);
-    return pn[0][0]; 
-  } catch (error) {
-    throw(error);
-  }
-}
-
-async function getId(nombre) {
-  try {
-    var proc_neg = await pool.promise().query("SELECT id FROM businessprocess p WHERE p.nombre = ?", nombre);
-    return proc_neg[0][0].id;
-  } catch (error) {
-    throw(error);
-  }
-}
-
-async function getCopiaPnId(nombre, auditoriaId) {
-  try {
-    let pn = await pool.promise().query("SELECT id FROM copiasprocesonegocio p WHERE p.nombre = ? AND p.auditoria = ?", [nombre, auditoriaId]);
-    return pn[0][0].id;
+    var results = await pool.promise().query("SELECT * FROM businessprocess o WHERE o.name = ?", [name]);
+    if (results[0][0] != undefined){
+      console.log("\x1b[35m%s\x1b[0m",`[app db] Getting business process by name with id = ${JSON.stringify(results[0][0].id)}: ${JSON.stringify(results[0][0])}`);
+    } else {
+      console.log("\x1b[35m%s\x1b[0m",`[app db] Getting business process by name doesn't exist`);
+    }
+    return results[0][0]; 
   } catch (error) {
     throw(error);
   }
@@ -55,57 +26,66 @@ async function getCopiaPnId(nombre, auditoriaId) {
 
 async function getById(id) {
   try {
-    var pn = await pool.promise().query("SELECT * FROM businessprocess WHERE id = ?", id);
-    return pn[0][0]; 
+    var results = await pool.promise().query("SELECT * FROM businessprocess WHERE id = ?", id);
+    console.log("\x1b[35m%s\x1b[0m",`[repository] Getting business process by id = ${JSON.stringify(results[0][0].id)}: ${JSON.stringify(results[0][0])}`);
+    return results[0][0]; 
   } catch (error) {
     throw(error);
   }
 }
 
-async function getCopiaById(id) {
+async function add(process) {
   try {
-    var pn = await pool.promise().query("SELECT * FROM copiasprocesonegocio WHERE id = ?", id);
-    return pn[0][0]; 
+    var results = await pool.promise().query("INSERT INTO businessprocess (name, type, map, responsible) VALUES (?,?,?,?)",
+    [
+      process.name,
+      process.type,
+      process.map,
+      process.responsible
+    ]
+    ); 
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Business process with id = ${results[0].insertId} inserted: ${JSON.stringify(process)}`);
+    return results[0].insertId;
+  } catch (error) {
+    console.log(error)
+    throw(error);
+  }
+}
+
+async function remove(id) {
+  try {
+    var results = await pool.promise().query("DELETE FROM businessprocess WHERE id = ?", [id]);
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Business process with id = ${id} removed: ${JSON.stringify(results)}`);
+    return results; 
   } catch (error) {
     throw(error);
   }
 }
 
-async function remove(nombre) {
+async function update(process) {
   try {
-    let eliminar = await pool.promise().query("DELETE FROM businessprocess WHERE nombre = ?", nombre);
-    return eliminar; 
-  } catch (error) {
-    throw(error);
-  }
-}
-
-async function editar(businessprocess, id) {
-  try {
-    let editado = await pool.promise().query(
-      "UPDATE businessprocess SET nombre = ?, descripcion = ?, tipo = ?, creador = ? WHERE id = ?",
+    var results = await pool.promise().query(
+      "UPDATE businessprocess SET name = ?, description = ?, type = ?, responsible = ? WHERE id = ?",
       [
-        businessprocess.nombre,
-        businessprocess.descripcion,
-        businessprocess.tipo,
-        businessprocess.creador,
-        id
+        process.name,
+        process.type,
+        process.map,
+        process.responsible,
+        process.id
       ]
     );
-    return editado[0];
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Business process with id = ${organization.id} updated: ${JSON.stringify(results[0])}`);
+    return results[0];
   } catch (error) {
     throw error;
   }
 }
 
 module.exports = {
-  add,
-  get,
-  getId,
   getAll,
-  remove,
-  editar,
+  getByName,
   getById,
-  getCopiaPnId,
-  getCopiaById,
+  add, 
+  remove,
+  update
 }

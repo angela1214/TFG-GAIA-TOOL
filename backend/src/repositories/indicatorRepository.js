@@ -88,8 +88,8 @@ async function update(indicator) {
 
 module.exports = {
   getAll,
-  getById,
   getByName,
+  getById,
   add,
   remove,
   update
