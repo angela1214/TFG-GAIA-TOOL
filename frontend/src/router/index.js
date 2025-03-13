@@ -4,6 +4,7 @@ import userRoutes from './user';
 import organizationRoutes from './organizations';
 import indicatorRoutes from './indicators';
 import procesessRoutes from './businessProcesess';
+import auditsRoutes from './audits';
 
 Vue.use(Router);
 
@@ -14,6 +15,7 @@ const router = new Router({
         ...organizationRoutes,
         ...indicatorRoutes,
         ...procesessRoutes,
+        ...auditsRoutes,
         {
             path: '/:catchAll(.*)',
             redirect: '/welcome'

@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 
 const checkUserRole = require('../utils/autorizationMildware');
-const processValidator = require('../validators/processValidators');
+const processValidator = require('../validators/procesessValidator');
 
 const processController = require('../controllers/processController');
 
@@ -14,10 +14,10 @@ router.get('/procesess', processController.get_all_procesess);
 
 /*
     POST /procesess
-    Contenido de la solicitud: {user: id, organization: organization}
+    Contenido de la solicitud: {user: id, process: process}
     Devuelve: el identificador del elemento insertado si se tiene autorización (administrador o evaluador jefe)
 */
-// router.post('/procesess', checkUserRole('chief auditor'), organizationsValidator, processController.create_organization);
+router.post('/procesess', checkUserRole('chief auditor'), processValidator, processController.create_process);
 
 // /*
 //     GET /procesess/:id
