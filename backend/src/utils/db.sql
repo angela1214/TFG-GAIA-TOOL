@@ -22,7 +22,7 @@ CREATE TABLE `organization` (
   `id` SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` varchar(70) NOT NULL, -- Obligatorio
   `description` varchar(200) DEFAULT NULL,
-  `country` varchar(20) NOT NULL, -- Obligatorio
+  `country` varchar(70) NOT NULL, -- Obligatorio
   `sector` varchar(50) NOT NULL, -- Obligatorio
   `rangeEmployees` varchar(50) DEFAULT NULL,
   `website` varchar(200) NOT NULL, -- Obligatorio
@@ -43,15 +43,11 @@ CREATE TABLE `criticalfactor` (
 CREATE TABLE `indicator` (
   `id` SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `indID` SMALLINT NOT NULL, -- Obligatorio
-  `name` VARCHAR(50) NOT NULL, -- Obligatorio
+  `name` VARCHAR(200) NOT NULL, -- Obligatorio
   `criticalFactorID` SMALLINT UNSIGNED DEFAULT NULL, -- referencia a ID del factor critico de éxito
   PRIMARY KEY (`id`),
   CONSTRAINT fk_factor FOREIGN KEY (`criticalFactorID`) REFERENCES criticalfactor(`id`) ON DELETE CASCADE ON UPDATE CASCADE
 );
-
--- (DUDA AL CREAR PROCESO DE NEGOCIO SE SELECCIONA FC DE INDICADOR, PERO APARECE UN FC DE X ORG Y EN LA AUDITORIA SELECCIONO Y ORG)
--- al final tenemos una auditoria con un proceso de negocio que utiliza indicadores de determinado factor critico de exito de la org 
--- con ID 1, pero quiere auditar la org con ID 2
 
 -- BUSINESS PROCESESS
 CREATE TABLE `businessProcess` (
@@ -67,30 +63,24 @@ CREATE TABLE `businessProcess` (
 CREATE TABLE `indicator_businessProcess` (
   `indicator` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
   `process` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
+  `real_value` DOUBLE DEFAULT NULL,
   CONSTRAINT fk_indicator FOREIGN KEY (`indicator`) REFERENCES indicator(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES businessProcess(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   PRIMARY KEY (`indicator`, `process`)
 );
 
-
--- CREATE ASSERTION RI_process_has_indicator
--- CHECK (NOT EXISTS (SELECT * FROM businessProcess
---                     WHERE `name` NOT IN (SELECT `process`
---                                             FROM indicator_businessProcess)));
-
-
 -- AUDITORÍA
--- CREATE TABLE auditoria(
---     id INT(11) NOT NULL PRIMARY KEY DEFAULT (UUID()),
---     nombre VARCHAR(50) NOT NULL,
---     descripcion VARCHAR(150), 
---     fechainicio DATE NOT NULL,
---     fechafin DATE NOT NULL,
---     frecuencia VARCHAR(50) NOT NULL,
---     creador VARCHAR(50) NOT NULL,
---     organizacion INT(11) NOT NULL,
---     abierta BOOLEAN NOT NULL,
---     finalizada BOOLEAN NOT NULL,
---     pesos BOOLEAN NOT NULL,
---     FOREIGN KEY (organizacion) REFERENCES organizacion(id) ON DELETE CASCADE ON UPDATE CASCADE
--- );
+CREATE TABLE `audit` (
+    `id` SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `name` VARCHAR(100) NOT NULL, -- Obligatorio
+    `description` VARCHAR(200) DEFAULT NULL,
+    `auditor` VARCHAR(50) NOT NULL, -- Obligatorio
+    `manager` VARCHAR(50) NOT NULL, -- Obligatorio
+    `init_date` DATE NOT NULL, -- Obligatorio
+    `end_date` DATE NOT NULL, -- Obligatorio
+    `frequency` varchar(50) NOT NULL, -- Obligatorio
+    `state` VARCHAR(50) NOT NULL,
+    `organization` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
+    CONSTRAINT fk_org FOREIGN KEY (`organization`) REFERENCES organization(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+    PRIMARY KEY (`id`)
+);
