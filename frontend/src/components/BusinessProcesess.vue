@@ -27,8 +27,8 @@
           :rounded=true
           :has-navigation=true
         >
-          <b-step-item step="1" label="Process data" :clickable="false">
-            <h1 class="title has-text-cetered">Process data</h1>
+          <b-step-item step="1" label="Characteristics" :clickable="false">
+            <h1 class="title has-text-cetered">Characteristics</h1>
             <form>
               <b-loading :is-full-page="false" v-model="isLoading"></b-loading>
               <b-field 
@@ -108,30 +108,73 @@
               </b-field>         
             </form>
           </b-step-item>
-          <b-step-item step="2" label="Indicators" :clickable="false" :message="messageIndicators">
+          <b-step-item step="2" label="Indicators" :clickable="false">
             <h1 class="title has-text-cetered">Indicators</h1>
-            <span v-if="messageIndicators != null || messageIndicators != ''">{{ indicatorsSelected.length == 0 ? messageIndicators : ''}}</span>
-            <b-table v-if="activeStep == 1" :data="indicatorsRepository" striped>
-              <b-table-column field="name" label="Name" v-slot="props">
-                {{ props.row.name }}
+            <span v-if="messageIndicators != null || messageIndicators != ''" style="color: red;">{{ indicatorsSelected.length == 0 ? messageIndicators : ''}}</span>
+            <div v-if="indicatorsSelected.length != 0" class="selected-box">
+              <ul>
+                <li v-for="(item, index) in indicatorsSelected" :key="index">
+                  {{ item.name }} ({{ item.dimension }})
+                </li>
+              </ul>
+            </div>
+            <b-table 
+              v-if="activeStep == 1" 
+              :data="filteredItems" 
+              striped
+              :paginated="true"
+              :per-page="6"
+              pagination-position="bottom"
+              :pagination-rounded="true"
+              checkable
+              checkbox-position="right"
+              :checked-rows.sync="indicatorsSelected"
+              >
+              <b-table-column field="name" label="Name" searchable>
+                <template #searchable="{ filter }">
+                  <b-input
+                    v-model="searchQuery"
+                    placeholder="Buscar..."
+                    size="is-small"
+                    class="custom-search-input"
+                  />
+                </template>
+
+                <template #default="{ row }">
+                  {{ row.name }}
+                </template>
               </b-table-column>
-              <b-table-column label="Select" width="20" centered v-slot="props">
-                <b-checkbox v-model="indicatorsSelected" :native-value="{id: props.row.id, name: props.row.name}"></b-checkbox>
+              <b-table-column label="Dimension" width="50" centered v-slot="props">
+                {{ props.row.dimension }}
               </b-table-column>
+              <!-- <b-table-column label="Select" width="20" centered v-slot="props">
+                <b-checkbox v-model="indicatorsSelected" :native-value="{id: props.row.id, name: props.row.name, dimension: props.row.dimension}"></b-checkbox>
+              </b-table-column> -->
             </b-table>
           </b-step-item>
           <b-step-item step="3" label="Critical factors" :clickable="false">
-            <b-table v-if="activeStep == 2" :data="indicatorsSelected" striped>
-              <b-table-column field="name" label="Name" v-slot="props">
-                {{ props.row.name }}
+            <span style="color: red;">{{ messageFactors }}</span>
+            <b-table :data="indicatorsSelected" striped>
+              <b-table-column field="name" label="Name">
+                <template v-slot="props" style="display: flex; align-items: center;">
+                  <span>{{ props.row.name }}</span>
+                  <div style="display: flex; align-items: center;">
+                    <b-select 
+                      placeholder="Select a critical factor" 
+                      style="margin-top: 10px; margin-bottom: 10px; flex: 1;" 
+                      v-model="props.row.factor"
+                      @input="clickCF(props.row, $event)">
+                      <option v-for="option in filteredFactors" :value="option" :key="option.id">
+                        {{ option.name }}
+                      </option>
+                    </b-select>
+                    <b-button
+                      @click="clearSelection(props.row)">
+                      Clear
+                    </b-button>
+                  </div>
+                </template>
               </b-table-column>
-              <b-select placeholder="Select a critical factor" v-model="props.row.factor" @input="addCF(props.row)">
-                <option
-                v-for="option in factors"
-                :value="option">
-                {{ option }}
-                </option>
-              </b-select>
             </b-table>
           </b-step-item>
           <template
@@ -142,10 +185,12 @@
                     type="is-sucess"
                     icon="chevron-left"
                     :disabled="previous.disabled"
-                    @click.prevent="previous.action">
+                    @click.prevent="previous.action"
+                    @click="onBack">
                     Previous
                 </b-button>
                 <b-button
+                    :disabled="activeStep == 2"
                     class="button-next"  
                     type="is-success"
                     icon="chevron-right"
@@ -236,8 +281,13 @@ export default {
       map: null,
       responsible: null,
 
-      indicatorsRepository: null,
-      indicatorsSelected: [],
+      indicatorsRepository: null, // Repositorio de indicadores
+      indicatorsSelected: [], // Indicadores seleccionados para el proceso de negocio
+      searchQuery: '',
+      factors: null, // Factores disponibles
+      filteredFactors: null, // Factores filtrados
+
+      selectedOrganization: null,
             
       isLoading: false,
       activeStep: 0,
@@ -250,6 +300,7 @@ export default {
       messageType: '',
       messageResponsible: '',
       messageIndicators: '',
+      messageFactors: '',
     }
   },
   watch: {
@@ -264,8 +315,15 @@ export default {
         this.messageType = '';
         this.messageResponsible = '';
         this.messageIndicators = '';
+        this.messageFactors = '';
         this.procesessSelected = [];
         this.idProcess = null;
+        this.activeStep = 0;
+        this.factors = null;
+        this.indicatorsSelected = [];
+        this.searchQuery = '';
+        this.selectedOrganization = null;
+        this.filteredFactors = null;
       } else {
         this.getIndicators();
         this.getFactors();
@@ -279,7 +337,12 @@ export default {
         required = true;
       
       return required;
-    }
+    },
+    filteredItems() {
+      return this.indicatorsRepository.filter(item =>
+        item.name.toLowerCase().includes(this.searchQuery.toLowerCase())
+      );
+    },
   },
   mounted()  {
     this.userId = localStorage.getItem('id');
@@ -287,6 +350,28 @@ export default {
     this.getProcesess();
   },
   methods: {
+    clearSelection: function(row) {
+      row.factor = null;
+      this.filteredFactors = this.listFactors();
+    },
+    listFactors: function() {
+      let filtered = [];
+      this.indicatorsSelected.forEach(ind => {
+        if (ind.factor !== undefined && ind.factor !== null && ind.factor.organization == this.selectedOrganization) {
+          filtered.push(ind);
+        }
+      })
+      if (filtered.length != 0){
+        return  this.factors.filter(factor => factor.organization == this.selectedOrganization);
+      } else {
+        return this.factors;
+      }
+    },
+    clickCF: function(row, factor){
+      this.messageFactors = '';
+      this.selectedOrganization = factor.organization;
+      this.filteredFactors = this.listFactors();
+    },
     getIndicators: async function() {
       try {
         const response = await axiosInstance.get(`http://localhost:3000/indicators`);
@@ -325,6 +410,13 @@ export default {
           if (this.indicatorsSelected.length == 0){
             this.messageIndicators = 'Select at least an indicator.'
             errors = true;
+          } else {
+            this.filteredFactors = this.listFactors();
+            this.indicatorsSelected.forEach(ind => {
+              if (ind.factor == undefined){
+                ind.factor = null;
+              }
+            })
           }
           break;
       }
@@ -332,6 +424,9 @@ export default {
       if (!errors) {
         this.activeStep = this.activeStep+1;
       }
+    },
+    onBack:function() {
+      console.log(this.indicatorsSelected);
     },
     handleFileUpload() {
       if (this.file) {
@@ -433,14 +528,23 @@ export default {
       }
     },
     addProcess: async function() {
+      this.indicatorsSelected.forEach(ind => {
+        console.log(ind.factor)
+        if (ind.factor == null){
+          this.messageFactors = 'Select one factor for each indicator.';
+        }
+      })
+      if (this.messageFactors != '') {
+        return 
+      }
       try {
-          this.action = 'add';
           this.isLoading = true;
           var process = {
             'name': this.name,
             'type': this.type,
             'map': this.map,
             'responsible': this.responsible,
+            'indicators': this.indicatorsSelected,
           }
           const response = await axiosInstance.post(`http://localhost:3000/procesess`, {
             process: process,
@@ -482,6 +586,20 @@ export default {
 </script>
 
 <style scoped lang="scss">
+
+.selected-box {
+  background-color: #f0f0f0; /* Gris claro */
+  padding: 5px !important;
+  border-radius: 8px;
+  box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.1);
+  .ul {
+    margin-top: 0px !important;
+  }
+}
+
+.modal.modal-content {
+  min-height: 840px !important;
+}
 
 .custom-section {
   flex: 1;
@@ -547,6 +665,7 @@ export default {
 ul {
   padding-left: 0; 
   list-style-type: none;
+  margin-top: 0px !important;
 }
 
 .custom-footer {
@@ -614,12 +733,17 @@ ul {
     text-overflow: ellipsis;
 }
 
-.step-item {
+.step-items {
   list-style: none !important;
   margin-left: 0px !important;
-  margin-top: 5px !important;
+  margin-top: 10px !important;
 }
 
+ul.pagination-list {
+  list-style: none !important;
+  margin-left: 0px !important;
+  margin-top: 0px !important;
+}
 
 .button-field {
   display: grid;

@@ -64,7 +64,7 @@ export default {
   name: 'App',
   data() {
     return {
-      tittle: "SUSTAINABILITY AUDIT TOOL: TECHNOLOGICAL PLATAFORM FOR SUSTAINABILITY AUDIT'S MANAGEMENT",
+      tittle: "Sustainability audit tool: Technological tool for sustainability audit's management", // SUSTAINABILITY AUDIT'S MANAGEMENT",
       isLogged: false,
       isMobile: false,
       username: null,
@@ -108,7 +108,7 @@ export default {
       if(window.innerWidth <= 1072){
         this.tittle = "SUSTAINABILITY AUDIT TOOL";
       } else {
-        this.tittle = "SUSTAINABILITY AUDIT TOOL: TECHNOLOGICAL PLATAFORM FOR SUSTAINABILITY AUDIT'S MANAGEMENT";
+        this.tittle = "Sustainability audit tool: Technological tool for sustainability audit's management";
       }
       this.isMobile = this.mobileScreen();
     },
@@ -253,8 +253,6 @@ export default {
 
 .second-header {
   display: flex;
-  border-bottom: solid #98A869;
-  border-width: 0.8px;
   justify-content: space-between;
 }
 

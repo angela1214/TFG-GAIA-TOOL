@@ -23,10 +23,10 @@
       </div>
     </div>
     <div class="grid-item">
-      <div class="custome-card">
-        <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
-        <h1 class="title-card">GESTÍON DE PROCESOS DE NEGOCIO</h1>
-        <p class="description-card">Gestionar los datos de las organizaciones que serán evaluadas durante el proceso de auditoría</p>
+      <div class="custome-card" @click="onAudits">
+        <img class="img-card" id="img-organisation" src="../assets/images/auditorias.png" width="50" height="50">
+        <h1 class="title-card">AUDITS MANAGEMENT</h1>
+        <p class="description-card">Performance of audits, evaluating the sustainainability indicators in the business procesess.</p>
       </div>
     </div>
     <div class="grid-item">
@@ -112,6 +112,9 @@ export default {
     onBusiness: function() {
       this.$router.push("/businessprocesess").catch((error)=>{this.manageError(error)});
     },    
+    onAudits: function() {
+      this.$router.push("/audits").catch((error)=>{this.manageError(error)});
+    },
     smallScreen: function() {
       (window.innerWidth <=420) ? this.isMobile = true : this.isMobile = false;
     },
@@ -163,10 +166,6 @@ export default {
   }
 }
 
-.custom-section {
-  display: flex; 
-  flex: 1;
-}
 
 .grid-container {
   flex: 1;
@@ -247,4 +246,14 @@ export default {
   }
 }
 
+</style>
+
+<style>
+.custom-section {
+  display: flex; 
+  flex: 1;
+  border-top: 2px !important;
+  border-left: 2px !important;
+  box-shadow: inset -6px 6px 8px rgba(0, 0, 0, 0.2), inset 6px -6px 8px rgba(0, 0, 0, 0.2) !important;
+}
 </style>

@@ -146,7 +146,7 @@ async function logout(req, res) {
 
 async function get_all_users(req, res) {
     try {
-        const users = await userRepository.getAllUsers();
+        const users = await userRepository.getAll();
         return res.status(200).json({
             title: 'All Users',
             message: 'Users fetched successfully',

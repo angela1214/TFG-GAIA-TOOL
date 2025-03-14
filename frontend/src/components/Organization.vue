@@ -230,10 +230,17 @@
         <b-table-column field="id" label="ID" numeric sortable sticky headerClass='is-sticky-header' v-slot="props">
           O{{ props.row.id }}
         </b-table-column>
-        <b-table-column field="name" label="Name" sortable sticky headerClass='is-sticky-header' v-slot="props">
+        <b-table-column field="name" label="Name" sortable sticky
+          headerClass='is-sticky-name-column is-sticky-header'
+          cellClass='is-sticky-name-column'
+          v-slot="props">
           {{ props.row.name }}
         </b-table-column>
-        <b-table-column field="country" label="Country" sortable sticky headerClass='is-sticky-header' v-slot="props">
+        <b-table-column 
+          field="country" label="Country" sortable sticky 
+          headerClass='is-sticky-country-column is-sticky-header'
+          cellClass='is-sticky-country-column'
+          v-slot="props">
           {{ props.row.country }}
         </b-table-column>
         <b-table-column field="sector" label="Sector" sortable sticky headerClass='is-sticky-header' v-slot="props">
@@ -255,7 +262,10 @@
         >
           {{ props.row.description }}
         </b-table-column>
-        <b-table-column field="website" label="Website" sticky headerClass='is-sticky-header' v-slot="props">
+        <b-table-column field="website" label="Website" sticky 
+          headerClass='is-sticky-website-column is-sticky-header'
+          cellClass='is-sticky-website-column' 
+          v-slot="props">
           {{ props.row.website }}
         </b-table-column>
         <b-table-column 
@@ -658,14 +668,38 @@ ul {
 }
 
 .is-sticky-employees-column {
-    width: 150px !important;
+    max-width: 150px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.is-sticky-name-column {
+    max-width: 200px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .is-sticky-description-column {
     //word-wrap: break-word;
     white-space: nowrap;
     overflow: hidden;
-    max-width: 160px;
+    max-width: 100px;
+    text-overflow: ellipsis;
+}
+
+.is-sticky-website-column {
+    max-width: 100px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.is-sticky-country-column {
+    max-width: 100px !important;
+    white-space: nowrap;
+    overflow: hidden;
     text-overflow: ellipsis;
 }
 
@@ -673,7 +707,7 @@ ul {
     //word-wrap: break-word; // Si se quita aparece una unica linea y puntos suspensivos
     white-space: nowrap;
     overflow: hidden;
-    max-width: 250px;
+    max-width: 200px !important;
     text-overflow: ellipsis;
 }
 

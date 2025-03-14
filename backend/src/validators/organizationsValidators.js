@@ -24,9 +24,7 @@ const organizationsValidator = [
     .isLength({ min: 1, max: 1000 }).withMessage('Goals must be between 1 and 1000 characters.'),
 
   body('organization.factors')
-    .notEmpty().withMessage('Factors are required.')
-    .custom((factors) => factors.every(factor => factor && factor.name && factor.organization))
-    .withMessage('Each factor must have a valid name and organization.'),
+    .notEmpty().withMessage('Factors are required.'),
 
 ];
 

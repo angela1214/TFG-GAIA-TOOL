@@ -1,5 +1,6 @@
 const processRepository = require('../repositories/processRepository');
 const factorRepository = require('../repositories/factorRepository');
+const indicatorAppRepository = require('../repositories/indicatorAppRepository');
 const { validationResult } = require('express-validator');
 const Process = require('../models/process');
 
@@ -7,9 +8,12 @@ async function get_all_procesess(req, res) {
     try {
 
         const procesess = await processRepository.getAll();
-        
-        console.log("Getting data procesess from app db")
       
+        // for (const process of procesess){
+        //     let indicators = []
+        //     const 
+        // }
+
         return res.status(200).json({
             title: 'All Business Procesess',
             message: 'Business procesess fetched successfully',
@@ -21,100 +25,79 @@ async function get_all_procesess(req, res) {
     }
 }
 
-async function create_organization(req, res) {
+async function create_process(req, res) {
 
     const errors = validationResult(req);
 
     if (!errors.isEmpty()) {
-        console.error("Organization not added: there are errors in atributes ", errors.array());
+        console.error("Process not added: there are errors in atributes ", errors.array());
         return res.status(400).json({ errors: errors.array() });
     }
 
-    const { organization } = req.body;
+    const { process } = req.body;
     
-    if (organization.factors.length==0){
-        return res.status(406).json({ 
-            message: "Error: invalid critical factors",
-            fields: ['factors'],
-        });
-    }
-
     try {
+        // Crear el proceso de negocio
+        const existingBussinessProcess = await processRepository.getByName(process.name);
         
-        const existingOrganization = await processRepository.getByName(organization.name);
-
-        if (existingOrganization != undefined) {
-            console.error("Organization not added: invalid name's organization")
+        if (existingBussinessProcess != undefined) {
             return res.status(406).json({ 
-                title: 'Create Organization',
-                message: "Error: invalid name's organization",
+                title: 'Create Process',
+                message: "Error: invalid name's business process",
                 fields: ['name'],
             });
         }
 
-        const newOrganization = new Organization(
-            organization.name, 
-            organization.description, 
-            organization.country, 
-            organization.sector, 
-            organization.rangeEmployees, 
-            organization.website, 
-            organization.goals,
-        );
-            
-        // Llamamos al repositorio para agregar la nueva organización
-        const organizationId = await processRepository.add(newOrganization);
+        const newProcess = new Process(process.name, process.type, process.map, process.responsible);
 
-        if (organizationId == null) {
-            console.error("Organization not added: an error has occurred adding the organization with name ", organization.name," in the database")
+        const processId = await processRepository.add(newProcess);
+
+        if (processId == null){
+            console.error("Process not added: an error has occurred adding the process with name ", process.name," in the database");
             return res.status(406).json({ 
-                title: 'Create Organization',
-                message: "Error: invalid name's organization",
+                title: 'Create Process',
+                message: "Error: invalid name's process",
                 fields: ['name'],
             });
         }
 
-        console.log("Organization added in app db with id = ", organizationId);
+        console.log("Process added in app db with id = ", processId);
 
-        for (const factor of organization.factors){
-            var existsFact = undefined;
-            existsFact = await factorRepository.getByName(factor, organizationId);
-            var response = null;
-        
-            if (existsFact == undefined){
-                response = await factorRepository.add(factor, organizationId);
-            }
-            var error=false;
-            if (response==null) {
-                error=true;
-                console.error("Critical factor not added: an error has ocurred adding the critical factor {", factor, "} in the database");
-                break;
-            } else {
-                console.log("Critical factor added in app db with id = ", response);
+        for (const ind of process.indicators){
+            try {
+                // Hay que meter en cada indicador el id del factor critico
+                const indicator = await indicatorAppRepository.getById(ind.id);
+
+                const idIndicatorIdUpdated = await indicatorAppRepository.update(indicator.name, indicator.indID, ind.factor.id, indicator.id);
+
+                // Hay que meter en la tabla intermedia process_indicator el id del proceso y el id indicador    
+                try {
+                    const table_int = await processRepository.add_process_indicator(ind.id, processId);
+                } catch (error) {
+                    await processRepository.remove(processId);
+                    await indicatorAppRepository.update(indicator.name, indicator.indID, null, indicator.id);
+                    console.error("Process not added: an error has occurred adding the process with name", process.name,"in the database");
+                    return res.status(400).json({ 
+                        title: 'Create Process',
+                        message: "Error: invalid factor selected with name " + ind.factor.name,
+                        fields: ['indicators'],
+                    });
+                }             
+            } catch (error){
+                await processRepository.remove(processId);
+                console.error("Process not added: an error has occurred adding the process with name ", process.name," in the database");
+                return res.status(400).json({ 
+                    title: 'Create Process',
+                    message: "Error: invalid indicator with name " + ind.name,
+                    fields: ['indicators'],
+                });
             }
         }
-
-        if (error){
-            const removedOrg = await processRepository.remove(organizationId);
-            if (removedOrg != undefined){
-                console.log("Organization with id = ", organizationId, "removed successfully");
-            } else {
-                console.log("Organization with id = ", organizationId, "not removed");
-            }
-        }
-        if (!error) {
-            return res.status(201).json({
-                title: 'Create Organization',
-                message: 'Organization created successfully',
-                id: organizationId,
-            });
-        } else {
-            return res.status(406).json({ 
-                message: "Error: invalid critical factors",
-                fields: ['factors'],
-            });
-        }
-
+        return res.status(201).json({
+            title: 'Create Bussiness Process',
+            message: 'Process created successfully',
+            id: processId,
+        });
 
     } catch (error) {
         console.error(error);
@@ -280,9 +263,8 @@ async function delete_all_organizations(req, res){
 
 module.exports = {
     get_all_procesess,
+    create_process,
 
-
-    create_organization,
     get_organization,
     update_organization,
     delete_organization,

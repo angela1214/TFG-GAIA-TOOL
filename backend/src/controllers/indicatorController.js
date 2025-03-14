@@ -83,7 +83,7 @@ async function create_indicator(req, res) {
     } catch (error) {
         // Poco probable que se de este error
         if (falseIndID == undefined && indicatorID) {
-            console.log("\x1b[31m%s\x1b[0m", `[indicatorController] Error in the server...`)
+            console.log("\x1b[31m%s\x1b[0m", `[indicatorController] Error in the server... ${error}`)
             const deleted = await indicatorRepository.remove(indicatorID);
         }
         return res.status(500).json({ message: 'Error in the server' });

@@ -14,7 +14,7 @@ CREATE TABLE `user` (
   `email` varchar(50) NOT NULL, -- Obligatorio
   `role` varchar(50) NOT NULL, -- Obligatorio
   PRIMARY KEY (`id`),
-  UNIQUE(`username`)
+  UNIQUE(`username`),
 );
 
 -- ORGANIZATION
@@ -60,12 +60,12 @@ CREATE TABLE `businessprocess` (
 );
 
 -- RELATION: INDICATOR - BUSINESS PROCESS
-CREATE TABLE `indicator_businessProcess` (
+CREATE TABLE `indicator_businessprocess` (
   `indicator` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
   `process` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
   `real_value` DOUBLE DEFAULT NULL,
   CONSTRAINT fk_indicator FOREIGN KEY (`indicator`) REFERENCES indicator(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES businessProcess(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES businessprocess(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   PRIMARY KEY (`indicator`, `process`)
 );
 
@@ -75,7 +75,7 @@ CREATE TABLE `audit` (
     `name` VARCHAR(100) NOT NULL, -- Obligatorio
     `description` VARCHAR(200) DEFAULT NULL,
     `auditor` VARCHAR(50) NOT NULL, -- Obligatorio
-    `manager` VARCHAR(50) NOT NULL, -- Obligatorio
+    `manager` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
     `init_date` DATE NOT NULL, -- Obligatorio
     `end_date` DATE NOT NULL, -- Obligatorio
     `frequency` varchar(50) NOT NULL, -- Obligatorio
@@ -83,4 +83,14 @@ CREATE TABLE `audit` (
     `organization` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
     CONSTRAINT fk_org FOREIGN KEY (`organization`) REFERENCES organization(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
     PRIMARY KEY (`id`)
+);
+
+-- RELATION: BUSINESS PROCESS - AUDIT
+CREATE TABLE `businessprocess_audit` (
+  `process` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
+  `audit` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
+  `real_value` DOUBLE DEFAULT NULL,
+  CONSTRAINT fk_proc FOREIGN KEY (`process`) REFERENCES businessprocess(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_audit FOREIGN KEY (`audit`) REFERENCES audit(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  PRIMARY KEY (`process`, `audit`)
 );

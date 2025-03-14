@@ -52,6 +52,23 @@ async function add(process) {
   }
 }
 
+async function add_process_indicator(indicatorId, processId) {
+  try {
+    var results = await pool.promise().query("INSERT INTO indicator_businessprocess (indicator, process, real_value) VALUES (?,?,?)",
+    [
+      indicatorId,
+      processId,
+      null,
+    ]
+    ); 
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Bussiness process ${JSON.stringify(processId)} related with indicator ${JSON.stringify(indicatorId)}`);
+    return results[0].affectedRows;
+  } catch (error) {
+    console.log(error)
+    throw(error);
+  }
+}
+
 async function remove(id) {
   try {
     var results = await pool.promise().query("DELETE FROM businessprocess WHERE id = ?", [id]);
@@ -86,6 +103,7 @@ module.exports = {
   getByName,
   getById,
   add, 
+  add_process_indicator,
   remove,
   update
 }

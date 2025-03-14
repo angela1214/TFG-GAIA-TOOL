@@ -12,16 +12,6 @@
       </b-button>
       <b-menu>
       <b-menu-list class="menu-list">
-            <!-- <b-menu-item 
-            class="custom-item"
-            v-for="item in menuItems" 
-            :active="selectedItem.label === item.label ? true : false"
-            :label="isCollapsed ? '' : item.label" 
-            :icon="item.icon"
-            @click="selectItem(item)"
-            >
-          </b-menu-item> -->
-
           <b-menu-item
             class="custom-item"
             :active="selectedItem.label === 'Home' ? true : false"
@@ -56,6 +46,14 @@
           </b-menu-item>
           <b-menu-item
             class="custom-item"
+            :active="selectedItem.label === 'Audits' ? true : false"
+            :label="isCollapsed ? '' : 'Audits'" 
+            icon="mdi mdi-clipboard-text-search"
+            @click="selectItem({ label: 'Audits', path: '/audits' })"
+          >
+          </b-menu-item>
+          <b-menu-item
+            class="custom-item"
             v-if="role == 'admin'"
             :active="selectedItem.label === 'Settings' ? true : false"
             :label="isCollapsed ? '' : 'Settings'" 
@@ -75,13 +73,7 @@ export default {
   name: 'Menu',
   data() {
     return {
-       selectedItem: { label: 'Home', path: '/home' },
-       menuItems: [
-        { label: 'Home', path: '/home', icon: 'mdi mdi-home'},
-        { label: 'Organizations', path: '/organizations', icon: 'mdi mdi-office-building' },
-        { label: 'Repository', path: '/indicators', icon:'mdi mdi-finance'},
-        { label: 'Business Procesess', path: '/businessprocesess', icon: 'mdi mdi-handshake' },
-      ],
+      selectedItem: { label: 'Home', path: '/home' },
       isSmall: null,
       wantSmall: true,
       isMobile: null,
@@ -114,6 +106,8 @@ export default {
         this.selectedItem = { label: 'Repository', path: '/indicators' };
       } else if (path == '/businessprocesess'){
         this.selectedItem = { label: 'Business Procesess', path: '/businessprocesess' };
+      } else if (path == '/audits'){
+        this.selectedItem = { label: 'Audits', path: '/audits'};
       } else if (path == '/settings'){
         this.selectedItem = { label: 'Settings', path: '/settings' };
       }
@@ -147,8 +141,9 @@ export default {
   flex: 1;
   display: flex;
   flex-direction: row;
-  border-right: solid #98A869;
-  border-width: 0.8px;
+  border-top: 2px !important;
+  box-shadow: inset 0 4px 6px rgba(0, 0, 0, 0.2) !important;
+  padding-top: 8px !important;
 }
 
 

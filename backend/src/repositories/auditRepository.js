@@ -49,8 +49,24 @@ async function add(audit) {
       audit.organization
     ]
     ); 
-    console.log("\x1b[35m%s\x1b[0m",`[app db] Audit with id = ${results[0].insertId} inserted: ${JSON.stringify(process)}`);
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Audit with id = ${results[0].insertId} inserted: ${audit}`);
     return results[0].insertId;
+  } catch (error) {
+    console.log(error)
+    throw(error);
+  }
+}
+
+async function add_process_audit(processId, auditId) {
+  try {
+    var results = await pool.promise().query("INSERT INTO businessprocess_audit (process, audit) VALUES (?,?)",
+    [
+      processId,
+      auditId,
+    ]
+    ); 
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Bussiness process ${JSON.stringify(processId)} related with audit ${JSON.stringify(auditId)}`);
+    return results[0].affectedRows;
   } catch (error) {
     console.log(error)
     throw(error);
@@ -96,6 +112,7 @@ module.exports = {
   getByName,
   getById,
   add, 
+  add_process_audit,
   remove,
   update
 }

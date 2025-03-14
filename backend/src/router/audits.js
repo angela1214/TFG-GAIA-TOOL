@@ -10,14 +10,14 @@ const auditController = require('../controllers/auditController');
     GET /audits
     Devuelve: listado de auditorias
 */
-// router.get('/audits', auditController.get_all_audits);
+router.get('/audits', auditController.get_all_audits);
 
 /*
     POST /audits
     Contenido de la solicitud: {user: id, auditoria: auditoria}
     Devuelve: el identificador del elemento insertado si se tiene autorización (administrador o evaluador jefe)
 */
-// router.post('/audits', checkUserRole('chief auditor'), auditsValidator, auditController.create_audit);
+router.post('/audits', checkUserRole('chief auditor'), auditsValidator, auditController.create_audit);
 
 /*
     GET /audits/:id
