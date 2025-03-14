@@ -320,6 +320,10 @@
           <b-table-column field="state" label="State" sortable v-slot="props">
             {{ props.row.state }}
           </b-table-column>
+          <b-table-column field="actions" label="Actions" headerClass='is-sticky-header'v-slot="props" width="150">
+            <b-button class="evaluate-button">Evaluate</b-button>
+            <b-button class="mdi mdi-eye" type="is-dark" inverted @click="getProcessForEdit(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
+          </b-table-column>
         </b-table>
       </b-tab-item>
     </b-tabs>
@@ -529,6 +533,14 @@ export default {
   color: white !important;
   margin-bottom: 20px;
   width: 40px;
+}
+
+.evaluate-button{
+  background-color: #98A869 !important;
+  color: white !important;
+  width: 80px;
+  margin-right: 5px;
+  height: 30px;
 }
 
 </style>
