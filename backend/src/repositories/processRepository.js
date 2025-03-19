@@ -34,6 +34,17 @@ async function getById(id) {
   }
 }
 
+async function get_indicators_by_processId(processId) {
+  try {
+    var results = await pool.promise().query("SELECT * FROM indicator_businessprocess b WHERE b.process = ?", processId); 
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Indicators ${JSON.stringify(results[0][0])} related with process id = ${JSON.stringify(processId)}`);
+    return results[0][0];
+  } catch (error) {
+    console.log(error)
+    throw(error);
+  }
+}
+
 async function add(process) {
   try {
     var results = await pool.promise().query("INSERT INTO businessprocess (name, type, map, responsible) VALUES (?,?,?,?)",
@@ -102,6 +113,7 @@ module.exports = {
   getAll,
   getByName,
   getById,
+  get_indicators_by_processId,
   add, 
   add_process_indicator,
   remove,

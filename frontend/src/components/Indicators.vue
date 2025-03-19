@@ -2,7 +2,7 @@
   <section class="custom-section">
     <h1 class="title"> Sustainability Indicators Repository </h1>
     <div v-if="userRole=='admin' || userRole=='chief auditor'"  class="buttons">
-        <b-button class="mdi mdi-plus add-button" @click="isModalActive = true"/>
+        <b-button class="mdi mdi-plus add-button" @click="isModalActive = true; action = 'add'"/>
         <b-dropdown class="custom-dropdown" aria-role="list" position="is-bottom-left" :mobile-modal=false>
               <template #trigger>
                 <b-button>
@@ -23,9 +23,38 @@
       :can-cancel="['escape','x']"
     >
       <header class="modal-card-head">
-        <p class="modal-card-title">{{action == 'edit' ? 'Edit': 'New'}} indicator</p>
+        <p v-if="action == 'show'" class="modal-card-title">Indicator</p>
+        <p v-else class="modal-card-title">{{action == 'edit' ? 'Edit': 'New'}} indicator</p>
       </header>
-      <section class="modal-card-body" >            
+      <section v-if="action == 'show'" class="modal-card-body" >            
+        <b-field label="Name">
+          {{ name }}
+        </b-field>
+
+        <b-field label="Dimension">
+          {{ dimension }}
+        </b-field>
+        <b-field label="Goal">
+          {{ goal }}
+        </b-field>
+        <b-field label="Frequency">
+          {{ frequency }}
+        </b-field>
+        <b-field 
+          label="Unit of measurement" 
+        >
+          {{ measure }}
+        </b-field>
+        <b-field
+          label="Formula">
+          {{ formula }}
+        </b-field>
+        <b-field
+          label="Level">
+          {{ level_of_reference }}
+        </b-field>
+      </section>
+      <section v-else class="modal-card-body" >           
         <form>
           <b-loading :is-full-page="false" v-model="isLoading"></b-loading>
           <b-field 
@@ -202,7 +231,7 @@
           {{ props.row.frequency }}
         </b-table-column>
         <b-table-column 
-          field="measure" label="Unit of measure" sticky v-slot="props"
+          field="measure" label="Unit of measurement" sticky v-slot="props"
         >
           {{ props.row.measure }}
         </b-table-column>
@@ -217,9 +246,10 @@
         <b-table-column field="level" label="Level" sortable sticky headerClass='is-sticky-header' v-slot="props">
           {{ props.row.level }}
         </b-table-column>
-        <b-table-column v-if="userRole=='admin' || userRole=='chief auditor'" field="actions" label="Actions" headerClass='is-sticky-header'v-slot="props" width="110">
-          <b-button class="mdi mdi-pencil" type="is-dark" inverted @click="getIndicatorForEdit(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
-          <b-button class="mdi mdi-delete" type="is-dark" inverted @click="removeIndicator(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
+        <b-table-column field="actions" label="Actions" headerClass='is-sticky-header'v-slot="props" width="145">
+          <b-button class="mdi mdi-eye" type="is-dark" inverted @click="getIndicatorForShow(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
+          <b-button v-if="userRole=='admin' || userRole=='chief auditor'" class="mdi mdi-pencil" type="is-dark" inverted @click="getIndicatorForEdit(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
+          <b-button v-if="userRole=='admin' || userRole=='chief auditor'" class="mdi mdi-delete" type="is-dark" inverted @click="removeIndicator(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
         </b-table-column>
     </b-table>
     </div>
@@ -374,10 +404,9 @@ export default {
         this.$refs.fileInputExcel.click();
       }
     },
-    getIndicatorForEdit: async function(row) {
-      this.action = 'edit';
-        try {
-          const response = await axiosInstance.get(`http://localhost:3000/indicators/${row.id}`);
+    getIndicator: async function(id) {
+      try {
+          const response = await axiosInstance.get(`http://localhost:3000/indicators/${id}`);
           var ind = response.data.indicator;
           this.name = ind.name;
           this.dimension = ind.dimension;
@@ -391,6 +420,14 @@ export default {
         } catch (error) {
           console.log(error);
         }
+    },
+    getIndicatorForShow: async function(row) {
+      this.action = 'show';
+      this.getIndicator(row.id);
+    },
+    getIndicatorForEdit: async function(row) {
+      this.action = 'edit';
+      this.getIndicator(row.id);
     },
     removeSelectedIndicators: async function() {
       try {

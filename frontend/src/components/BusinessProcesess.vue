@@ -2,7 +2,7 @@
   <section class="custom-section">
     <h1 class="title"> Business Procesess </h1>
     <div v-if="userRole=='admin' || userRole=='chief auditor'"  class="buttons">
-        <b-button class="mdi mdi-plus add-button" @click="isModalActive = true"/>
+        <b-button class="mdi mdi-plus add-button" @click="isModalActive = true; action = 'add'"/>
         <b-dropdown class="custom-dropdown" aria-role="list" position="is-bottom-left" :mobile-modal=false>
               <template #trigger>
                 <b-button>
@@ -18,9 +18,38 @@
       :can-cancel="['escape','x']"
     >
       <header class="modal-card-head">
-        <p class="modal-card-title">{{action == 'edit' ? 'Edit': 'New'}} business process</p>
+        <p v-if="action == 'show'" class="modal-card-title">Business process</p>
+        <p v-else class="modal-card-title">{{action == 'edit' ? 'Edit': 'New'}} business process</p>
       </header>
-      <section class="modal-card-body" >    
+      <section v-if="action == 'show'" class="modal-card-body" >            
+        <!-- <b-field label="Name">
+          {{ name }}
+        </b-field>
+
+        <b-field label="Dimension">
+          {{ dimension }}
+        </b-field>
+        <b-field label="Goal">
+          {{ goal }}
+        </b-field>
+        <b-field label="Frequency">
+          {{ frequency }}
+        </b-field>
+        <b-field 
+          label="Unit of measurement" 
+        >
+          {{ measure }}
+        </b-field>
+        <b-field
+          label="Formula">
+          {{ formula }}
+        </b-field>
+        <b-field
+          label="Level">
+          {{ level_of_reference }}
+        </b-field> -->
+      </section>
+      <section v-else class="modal-card-body" >
         <b-steps
           v-model="activeStep"
           :animated=true
@@ -147,9 +176,6 @@
               <b-table-column label="Dimension" width="50" centered v-slot="props">
                 {{ props.row.dimension }}
               </b-table-column>
-              <!-- <b-table-column label="Select" width="20" centered v-slot="props">
-                <b-checkbox v-model="indicatorsSelected" :native-value="{id: props.row.id, name: props.row.name, dimension: props.row.dimension}"></b-checkbox>
-              </b-table-column> -->
             </b-table>
           </b-step-item>
           <b-step-item step="3" label="Critical factors" :clickable="false">
@@ -492,6 +518,12 @@ export default {
           this.responsible = process.responsible;
           this.idProcess = process.id;
           this.isModalActive = true;
+          try {
+            const response2 = await axiosInstance.get(`http://localhost:3000/procesess/${row.id}/indicators`);
+            this.indicatorsSelected = response2.indicators;
+          } catch (error) {
+            console.log(error);
+          }
         } catch (error) {
           console.log(error);
         }
@@ -523,6 +555,7 @@ export default {
       try {
         const response = await axiosInstance.get(`http://localhost:3000/procesess`);
         this.procesess = response.data.procesess;
+
       } catch (error) {
         console.log(error);
       }

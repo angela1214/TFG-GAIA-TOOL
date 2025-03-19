@@ -1,3 +1,5 @@
+DROP DATABASE ind;
+
 CREATE DATABASE ind;
 
 USE ind;

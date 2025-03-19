@@ -24,7 +24,7 @@ router.post('/indicators', checkUserRole('chief auditor'), indicatorsValidator, 
     Contenido de la solicitud: {user: id, indicator: id}
     Devuelve: el indicador si se tienen autorización
 */
-router.get('/indicators/:id', checkUserRole('chief auditor'), indicatorController.get_indicator);
+router.get('/indicators/:id', indicatorController.get_indicator);
 
 /*
     DELETE /indicators/:id

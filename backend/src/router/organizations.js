@@ -24,7 +24,7 @@ router.post('/organizations', checkUserRole('chief auditor'), organizationsValid
 //     Contenido de la solicitud: {user: id, organization: id}
 //     Devuelve: el indicador si se tienen autorización
 // */
-router.get('/organizations/:id', checkUserRole('chief auditor'), organizationController.get_organization);
+router.get('/organizations/:id', organizationController.get_organization);
 
 // /*
 //     DELETE /organizations/:id

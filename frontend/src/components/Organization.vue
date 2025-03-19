@@ -2,7 +2,7 @@
   <section class="custom-section">
     <h1 class="title"> Organizations Management </h1>
     <div v-if="userRole=='admin' || userRole=='chief auditor'" class="buttons">
-        <b-button class="mdi mdi-plus add-button" @click="isModalActive = true"/>
+        <b-button class="mdi mdi-plus add-button" @click="isModalActive = true; action = 'add'"/>
         <b-dropdown aria-role="list" position="is-bottom-left">
               <template #trigger>
                 <b-button>
@@ -18,9 +18,44 @@
       :can-cancel="['escape','x']"
     >
       <header class="modal-card-head">
-        <p class="modal-card-title">{{action == 'edit' ? 'Edit': 'New'}} organization</p>
+        <p v-if="action == 'show'" class="modal-card-title">Organization</p>
+        <p v-else class="modal-card-title">{{action == 'edit' ? 'Edit': 'New'}} organization</p>
       </header>
-      <section class="modal-card-body" >            
+      <section v-if="action == 'show'" class="modal-card-body" >            
+        <b-field label="Name">
+          {{ name }}
+        </b-field>
+
+        <b-field label="Description">
+          {{ description }}
+        </b-field>
+        <b-field label="Country">
+          {{ country }}
+        </b-field>
+        <b-field label="Sector">
+          {{ sector }}
+        </b-field>
+        <b-field 
+          label="Number of employees" 
+        >
+          {{ rangeEmployees }}
+        </b-field>
+        <b-field
+          label="Website">
+          {{ website }}
+        </b-field>
+        <b-field label="Organization's Strategic Goals">
+          <ul>
+            <li v-for="(tag, index) in goals">{{ index+1 }}. {{ tag }}{{ tag.endsWith('.')? '': '.' }}</li>
+          </ul>
+        </b-field>
+        <b-field label="Critical Success Factors">
+          <ul>
+            <li v-for="(tag, index) in factors">{{ index+1 }}. {{ tag }}{{ tag.endsWith('.')? '': '.' }}</li>
+          </ul>
+        </b-field>
+      </section>
+      <section v-else class="modal-card-body" >            
         <form>
           <b-loading :is-full-page="false" v-model="isLoading"></b-loading>
           <b-field 
@@ -209,7 +244,7 @@
           type="is-primary"
           @click="editOrganization" />
         <b-button
-          v-else
+          v-if="action == 'add'"
           label="Add"
           type="is-primary"
           @click="addOrganization" />
@@ -284,9 +319,10 @@
         >
           {{ props.row.factors }}
         </b-table-column>
-        <b-table-column v-if="userRole=='admin' || userRole=='chief auditor'" field="actions" label="Actions" headerClass='is-sticky-header'v-slot="props" width="110">
-          <b-button class="mdi mdi-pencil" type="is-dark" inverted @click="getOrganizationForEdit(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
-          <b-button class="mdi mdi-delete" type="is-dark" inverted @click="removeOrganization(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
+        <b-table-column field="actions" label="Actions" headerClass='is-sticky-header'v-slot="props" width="145">
+          <b-button class="mdi mdi-eye" type="is-dark" inverted @click="getOrganizationForShow(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
+          <b-button v-if="userRole=='admin' || userRole=='chief auditor'" class="mdi mdi-pencil" type="is-dark" inverted @click="getOrganizationForEdit(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
+          <b-button v-if="userRole=='admin' || userRole=='chief auditor'" class="mdi mdi-delete" type="is-dark" inverted @click="removeOrganization(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
         </b-table-column>
     </b-table>
     </div>
@@ -365,10 +401,9 @@ export default {
     this.getOrganizations();
   },
   methods: {
-    getOrganizationForEdit: async function(row) {
-      this.action = 'edit';
-        try {
-          const response = await axiosInstance.get(`http://localhost:3000/organizations/${row.id}`);
+    getOrganization: async function(id) {
+      try {
+          const response = await axiosInstance.get(`http://localhost:3000/organizations/${id}`);
           var org = response.data.organization;
           this.name = org.name;
           this.description = org.description;
@@ -383,6 +418,14 @@ export default {
         } catch (error) {
           console.log(error);
         }
+    },
+    getOrganizationForShow: async function(row) {
+      this.action = 'show';
+      this.getOrganization(row.id);
+    },
+    getOrganizationForEdit: async function(row) {
+      this.action = 'edit';
+      this.getOrganization(row.id);
     },
     removeSelectedOrganizations: async function() {
       try {
@@ -636,16 +679,32 @@ ul {
   white-space: normal;
 }
 
+.show-tag {
+  flex: 1;
+  word-break: break-word;
+  white-space: normal;
+}
+
+
 .buttons {
   display: flex;
   justify-content: flex-end;
 }
 
+ul {
+  margin-left: 10px !important; 
+  list-style-type: none !important;
+  margin-top: 0px !important;
+}
 
 
 </style>
 
 <style lang="scss">
+
+.fields.has-addons{
+  display: block !important;
+}
 
 .select {
   display: grid !important;

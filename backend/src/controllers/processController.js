@@ -8,11 +8,6 @@ async function get_all_procesess(req, res) {
     try {
 
         const procesess = await processRepository.getAll();
-      
-        // for (const process of procesess){
-        //     let indicators = []
-        //     const 
-        // }
 
         return res.status(200).json({
             title: 'All Business Procesess',
@@ -105,33 +100,28 @@ async function create_process(req, res) {
     }
 }
 
-async function get_organization(req, res) {
+async function get_process(req, res) {
     const { id } = req.params;
 
     try {
 
-        const organization = await processRepository.getById(id);
+        const process = await processRepository.getById(id);
 
-        if (!organization) {
+        if (!process) {
             return res.status(404).json({
-                title: 'Get Organization',
-                message: 'Organization not found'
+                title: 'Get Process',
+                message: 'process not found'
             });
         }
 
-        console.log("Getting data organization from app db")
+        let indicators = await processRepository.get_indicators_by_processId(id);
 
-        let cf = [];
-        const factors = await factorRepository.getNameByOrganization(organization.id);
-        console.log("Getting factors organization with id = ", organization.id,"from app db")
-        const names = factors.map(factor => factor.name);
-        cf.push(...names);
-        organization.factors = cf.join(";");
+        console.log("Getting data indicators", indicators, "related with process with id = ", id, "from app db")
 
         return res.status(200).json({
-            title: 'Get Organization',
-            message: 'Organization fetched successfully',
-            organization: organization
+            title: 'Get Process',
+            message: 'Business process fetched successfully',
+            process: process
         });
     } catch (error) {
         console.error(error);
@@ -264,8 +254,8 @@ async function delete_all_organizations(req, res){
 module.exports = {
     get_all_procesess,
     create_process,
+    get_process,
 
-    get_organization,
     update_organization,
     delete_organization,
     delete_all_organizations,

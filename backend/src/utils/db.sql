@@ -14,7 +14,7 @@ CREATE TABLE `user` (
   `email` varchar(50) NOT NULL, -- Obligatorio
   `role` varchar(50) NOT NULL, -- Obligatorio
   PRIMARY KEY (`id`),
-  UNIQUE(`username`),
+  UNIQUE(`username`)
 );
 
 -- ORGANIZATION

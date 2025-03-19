@@ -21,10 +21,10 @@ router.post('/procesess', checkUserRole('chief auditor'), processValidator, proc
 
 // /*
 //     GET /procesess/:id
-//     Contenido de la solicitud: {user: id, organization: id}
-//     Devuelve: el indicador si se tienen autorización
+//     Contenido de la solicitud: {user: id, process: id}
+//     Devuelve: el indicador
 // */
-// router.get('/procesess/:id', checkUserRole('chief auditor'), processController.get_organization);
+router.get('/procesess/:id', processController.get_process);
 
 // /*
 //     DELETE /procesess/:id
