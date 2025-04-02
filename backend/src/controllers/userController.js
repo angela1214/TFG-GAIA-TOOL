@@ -26,7 +26,7 @@ async function register(req, res) {
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        const user = new User(username, hashedPassword, name, lastname, email, 'internal auditor');
+        const user = new User(username, hashedPassword, name, lastname, email, 'evaluator auditor');
 
         const userId = await userRepository.add(user);
 

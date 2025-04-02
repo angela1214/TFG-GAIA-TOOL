@@ -26,7 +26,7 @@ async function getByName(name) {
 
 async function getById(id) {
   try {
-    var results = await pool.promise().query("SELECT * FROM audit WHERE id = ?", id);
+    var results = await pool.promise().query("SELECT * FROM audit WHERE id = ?", [id]);
     console.log("\x1b[35m%s\x1b[0m",`[repository] Getting audit by id = ${JSON.stringify(results[0][0].id)}: ${JSON.stringify(results[0][0])}`);
     return results[0][0]; 
   } catch (error) {
@@ -73,6 +73,16 @@ async function add_process_audit(processId, auditId) {
   }
 }
 
+async function get_process_audit(id) {
+  try {
+    var results = await pool.promise().query("SELECT * FROM businessprocess_audit WHERE audit = ?", id);
+    console.log("\x1b[35m%s\x1b[0m",`[repository] Getting business procesess ${JSON.stringify(results[0])} related with audit ${id}`);
+    return results[0]; 
+  } catch (error) {
+    throw(error);
+  }
+}
+
 async function remove(id) {
   try {
     var results = await pool.promise().query("DELETE FROM audit WHERE id = ?", [id]);
@@ -113,6 +123,7 @@ module.exports = {
   getById,
   add, 
   add_process_audit,
+  get_process_audit,
   remove,
   update
 }

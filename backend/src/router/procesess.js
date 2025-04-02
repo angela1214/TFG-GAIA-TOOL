@@ -22,9 +22,23 @@ router.post('/procesess', checkUserRole('chief auditor'), processValidator, proc
 // /*
 //     GET /procesess/:id
 //     Contenido de la solicitud: {user: id, process: id}
-//     Devuelve: el indicador
+//     Devuelve: el proceso de negocio
 // */
 router.get('/procesess/:id', processController.get_process);
+
+// /*
+//     GET /procesess/:id/organization
+//     Contenido de la solicitud: {user: id, process: id}
+//     Devuelve: la organizacion asociada al proceso de negocio
+// */
+router.get('/procesess/:id/organization', processController.get_organization_from_process);
+
+// /*
+//     GET /procesess/:id/indicators
+//     Contenido de la solicitud: {user: id, process: id}
+//     Devuelve: los indicadores asociados al proceso de negocio
+// */
+router.get('/procesess/:id/indicators', processController.get_indicators_from_process);
 
 // /*
 //     DELETE /procesess/:id

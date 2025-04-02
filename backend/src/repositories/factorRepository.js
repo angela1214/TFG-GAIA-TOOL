@@ -10,6 +10,16 @@ async function getAll() {
     }
 }
 
+async function getById(id) {
+    try {
+        var results = await pool.promise().query("SELECT * FROM criticalfactor WHERE id = ?", id);
+        console.log("\x1b[35m%s\x1b[0m",`[repository] Getting critical factor by id = ${JSON.stringify(results[0][0].id)}: ${JSON.stringify(results[0][0])}`);
+        return results[0][0]; 
+    } catch (error) {
+        throw(error);
+    }
+}
+
 async function getNameByOrganization(id) {
     try {
         var results = await pool.promise().query("SELECT name FROM criticalfactor cf WHERE cf.organization = ?", [id]);
@@ -66,6 +76,7 @@ async function update(name, id) {
 
 module.exports = {
     getAll,
+    getById,
     getNameByOrganization,
     getIdByOrganization,
     add,

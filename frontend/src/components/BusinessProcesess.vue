@@ -1,16 +1,18 @@
 <template>
   <section class="custom-section">
+  <div style="display: flex; justify-content: space-between;">
     <h1 class="title"> Business Procesess </h1>
     <div v-if="userRole=='admin' || userRole=='chief auditor'"  class="buttons">
-        <b-button class="mdi mdi-plus add-button" @click="isModalActive = true; action = 'add'"/>
-        <b-dropdown class="custom-dropdown" aria-role="list" position="is-bottom-left" :mobile-modal=false>
-              <template #trigger>
-                <b-button>
-                  <b-icon class="mdi mdi-dots-horizontal" size="is-medium"></b-icon>
-                </b-button>
-              </template>
-              <b-dropdown-item aria-role="listitem" @click="removeSelectedProcesess">Remove selected</b-dropdown-item>
-          </b-dropdown>
+      <b-button class="mdi mdi-plus add-button" @click="isModalActive = true; action = 'add'"/>
+      <b-dropdown class="custom-dropdown" aria-role="list" position="is-bottom-left" :mobile-modal=false>
+            <template #trigger>
+              <b-button>
+                <b-icon class="mdi mdi-dots-horizontal" size="is-medium"></b-icon>
+              </b-button>
+            </template>
+            <b-dropdown-item aria-role="listitem" @click="removeSelectedProcesess">Remove selected</b-dropdown-item>
+        </b-dropdown>
+      </div>
     </div>
     <b-modal
       v-model="isModalActive"
@@ -21,7 +23,7 @@
         <p v-if="action == 'show'" class="modal-card-title">Business process</p>
         <p v-else class="modal-card-title">{{action == 'edit' ? 'Edit': 'New'}} business process</p>
       </header>
-      <section v-if="action == 'show'" class="modal-card-body" >            
+      <section v-if="action == 'show'" class="modal-card-body" >
         <!-- <b-field label="Name">
           {{ name }}
         </b-field>
@@ -74,6 +76,18 @@
                   icon-right-clickable
                   @icon-right-click="name=''"
                   @input="messageName = ''"
+                >
+                </b-input>
+              </b-field>
+              <b-field 
+                label="Description" 
+                for="description"
+              >
+                <b-input 
+                  id="description"
+                  v-model="description"
+                  placeholder="Enter process's description" 
+                  type="textarea"
                 >
                 </b-input>
               </b-field>
@@ -131,8 +145,8 @@
                       <span class="file-label">Click to upload map</span>
                   </span>
                 </b-upload>
-                <div v-if="imageSrc">
-                  <b-image :src="imageSrc" alt="Uploaded map process"></b-image>
+                <div v-if="imgSrc">
+                  <b-image :src="imgSrc" alt="Uploaded map process"></b-image>
                 </div>
               </b-field>         
             </form>
@@ -163,7 +177,7 @@
                 <template #searchable="{ filter }">
                   <b-input
                     v-model="searchQuery"
-                    placeholder="Buscar..."
+                    placeholder="Search..."
                     size="is-small"
                     class="custom-search-input"
                   />
@@ -266,16 +280,22 @@
         checkbox-type='is-primary'
         >
         <b-table-column field="id" label="ID" numeric sortable sticky headerClass='is-sticky-header' v-slot="props">
-          {{ props.row.id }}
+          P{{ props.row.id }}
         </b-table-column>
         <b-table-column field="name" label="Name" sortable sticky headerClass='is-sticky-header' v-slot="props">
           {{ props.row.name }}
+        </b-table-column>
+        <b-table-column field="description" label="Description" sortable sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.description }}
         </b-table-column>
         <b-table-column field="type" label="Type" sortable sticky headerClass='is-sticky-header' v-slot="props">
           {{ props.row.type }}
         </b-table-column>
         <b-table-column field="responsible" label="Responsible" sortable sticky headerClass='is-sticky-header' v-slot="props">
           {{ props.row.responsible }}
+        </b-table-column>
+        <b-table-column field="organization" label="Organization" sortable sticky headerClass='is-sticky-header' v-slot="props">
+          {{ props.row.organization }}
         </b-table-column>
         <b-table-column v-if="userRole=='admin' || userRole=='chief auditor'" field="actions" label="Actions" headerClass='is-sticky-header'v-slot="props" width="110">
           <b-button class="mdi mdi-pencil" type="is-dark" inverted @click="getProcessForEdit(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
@@ -300,9 +320,10 @@ export default {
       isModalActive: false,
 
       idProcess: null,
-      imageSrc: null,
+      imgSrc: null,
       
       name: null,
+      description: null,
       type: null,
       map: null,
       responsible: null,
@@ -333,6 +354,7 @@ export default {
     isModalActive() {
       if (this.isModalActive == false) {
         this.name = null;
+        this.description = null;
         this.type = null;
         this.map = null;
         this.responsible = null;
@@ -344,6 +366,7 @@ export default {
         this.messageFactors = '';
         this.procesessSelected = [];
         this.idProcess = null;
+        this.imgSrc = null;
         this.activeStep = 0;
         this.factors = null;
         this.indicatorsSelected = [];
@@ -387,6 +410,7 @@ export default {
           filtered.push(ind);
         }
       })
+      console.log("Filtrado longitud: ", filtered.length != 0)
       if (filtered.length != 0){
         return  this.factors.filter(factor => factor.organization == this.selectedOrganization);
       } else {
@@ -394,6 +418,7 @@ export default {
       }
     },
     clickCF: function(row, factor){
+      console.log("Eligiendo factor critico")
       this.messageFactors = '';
       this.selectedOrganization = factor.organization;
       this.filteredFactors = this.listFactors();
@@ -442,6 +467,7 @@ export default {
               if (ind.factor == undefined){
                 ind.factor = null;
               }
+              console.log(ind)
             })
           }
           break;
@@ -456,9 +482,10 @@ export default {
     },
     handleFileUpload() {
       if (this.file) {
+        console.log(this.file)
         const reader = new FileReader();
         reader.onload = (e) => {
-          this.imageSrc = e.target.result;
+          this.imgSrc = e.target.result;
         };
         reader.readAsDataURL(this.file);
       }
@@ -468,8 +495,9 @@ export default {
         this.isLoading = true;
         var process = {
           'name': this.name,
+          'description': this.description,
           'type': this.type,
-          'map': this.map,
+          'map': this.file,
           'responsible': this.responsible,
         }
         const response = await axiosInstance.put(`http://localhost:3000/procesess/${this.idProcess}`, {
@@ -512,9 +540,12 @@ export default {
           const response = await axiosInstance.get(`http://localhost:3000/procesess/${row.id}`);
           var process = response.data.process;
           this.name = process.name;
+          this.description = process.description;
           this.type = process.type;
           this.map = process.map;
-          this.imageSrc = URL.createObjectURL(process.map);
+          const file = new Blob([process.map], { type: 'application/json' });
+          this.map = URL.createObjectURL(file);
+          console.log(this.map)
           this.responsible = process.responsible;
           this.idProcess = process.id;
           this.isModalActive = true;
@@ -554,15 +585,24 @@ export default {
     getProcesess: async function() {
       try {
         const response = await axiosInstance.get(`http://localhost:3000/procesess`);
-        this.procesess = response.data.procesess;
-
+        this.procesess = []
+        var copy = response.data.procesess;
+        copy.forEach(async (process, index) => {
+          try {
+            const response2 = await axiosInstance.get(`http://localhost:3000/procesess/${process.id}/organization`);
+            process['organization'] = response2.data.organization;
+            if (this.procesess.filter(p => p.id != process.id))
+              this.procesess.push(process);
+          } catch (error){
+            console.log(error)
+          }
+        })
       } catch (error) {
         console.log(error);
       }
     },
     addProcess: async function() {
       this.indicatorsSelected.forEach(ind => {
-        console.log(ind.factor)
         if (ind.factor == null){
           this.messageFactors = 'Select one factor for each indicator.';
         }
@@ -574,8 +614,9 @@ export default {
           this.isLoading = true;
           var process = {
             'name': this.name,
+            'description': this.description,
             'type': this.type,
-            'map': this.map,
+            'map': this.file,
             'responsible': this.responsible,
             'indicators': this.indicatorsSelected,
           }

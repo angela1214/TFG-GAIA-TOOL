@@ -22,7 +22,8 @@ app.set('port', process.env.BACKEND_PORT || 3000);
 // Configuración de middleware
 app.use(logger('dev')); // Registra solicitudes en modo desarrollo
 app.use(express.json()); // Analiza cuerpos de solicitudes JSON
-app.use(express.urlencoded({ extended: false })); // Analiza cuerpos de solicitudes URL-encoded
+app.use(express.json({limit: "10mb", extended: true}))
+app.use(express.urlencoded({limit: "10mb", extended: true, parameterLimit: 50000}))
 app.use(cookieParser()); // Habilita el análisis de cookies
 
 app.use(express.static(path.join(__dirname, './public'))); // Sirve archivos estáticos desde la carpeta 'public'

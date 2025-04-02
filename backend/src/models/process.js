@@ -1,6 +1,7 @@
 class Process {
-    constructor(name, type, map, responsible) {
+    constructor(name, description, type, map, responsible) {
         this.name = name;
+        this.description = description;
         this.type = type;
         this.map = map;
         this.responsible = responsible;

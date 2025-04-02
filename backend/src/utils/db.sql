@@ -53,8 +53,9 @@ CREATE TABLE `indicator` (
 CREATE TABLE `businessprocess` (
   `id` SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` varchar(70) NOT NULL, -- Obligatorio
+  `description` varchar(200) DEFAULT NULL, 
   `type` varchar(50) NOT NULL, -- Obligatorio
-  `map` blob,
+  `map` longblob,
   `responsible` varchar(50) NOT NULL, -- Obligatorio
   PRIMARY KEY (`id`)
 );
@@ -63,7 +64,6 @@ CREATE TABLE `businessprocess` (
 CREATE TABLE `indicator_businessprocess` (
   `indicator` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
   `process` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
-  `real_value` DOUBLE DEFAULT NULL,
   CONSTRAINT fk_indicator FOREIGN KEY (`indicator`) REFERENCES indicator(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES businessprocess(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   PRIMARY KEY (`indicator`, `process`)
@@ -89,8 +89,29 @@ CREATE TABLE `audit` (
 CREATE TABLE `businessprocess_audit` (
   `process` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
   `audit` SMALLINT UNSIGNED NOT NULL, -- Obligatorio
-  `real_value` DOUBLE DEFAULT NULL,
   CONSTRAINT fk_proc FOREIGN KEY (`process`) REFERENCES businessprocess(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT fk_audit FOREIGN KEY (`audit`) REFERENCES audit(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   PRIMARY KEY (`process`, `audit`)
+);
+
+CREATE TABLE audit_indicators (
+    id SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `audit_id` SMALLINT UNSIGNED NOT NULL,
+    `indicator_id` SMALLINT UNSIGNED NOT NULL,
+    `ideal_value` DECIMAL(10, 3) NOT NULL,
+    `real_value` DECIMAL(10, 3) NOT NULL,
+    CONSTRAINT fk_audit_ind FOREIGN KEY (`audit_id`) REFERENCES audit(id) ON DELETE CASCADE,
+    CONSTRAINT fk_indicator_aud FOREIGN KEY (`indicator_id`) REFERENCES indicator(id),
+    PRIMARY KEY (`id`, `audit_id`)
+);
+
+CREATE TABLE audit_vars (
+    id SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `audit_id` SMALLINT UNSIGNED NOT NULL,
+    `indicator_id` SMALLINT UNSIGNED NOT NULL,
+    `ideal_value` DECIMAL(10, 2) NOT NULL,
+    `real_value` DECIMAL(10, 2) NOT NULL,
+    CONSTRAINT fk_audit_vars FOREIGN KEY (`audit_id`) REFERENCES audit(id) ON DELETE CASCADE,
+    CONSTRAINT fk_indicator_vars FOREIGN KEY (`indicator_id`) REFERENCES indicator(id),
+    PRIMARY KEY (`id`, `audit_id`)
 );

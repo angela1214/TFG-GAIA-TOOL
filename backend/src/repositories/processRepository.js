@@ -37,8 +37,8 @@ async function getById(id) {
 async function get_indicators_by_processId(processId) {
   try {
     var results = await pool.promise().query("SELECT * FROM indicator_businessprocess b WHERE b.process = ?", processId); 
-    console.log("\x1b[35m%s\x1b[0m",`[app db] Indicators ${JSON.stringify(results[0][0])} related with process id = ${JSON.stringify(processId)}`);
-    return results[0][0];
+    console.log("\x1b[35m%s\x1b[0m",`[app db] Indicators ${JSON.stringify(results[0])} related with process id = ${JSON.stringify(processId)}`);
+    return results[0];
   } catch (error) {
     console.log(error)
     throw(error);
@@ -47,9 +47,10 @@ async function get_indicators_by_processId(processId) {
 
 async function add(process) {
   try {
-    var results = await pool.promise().query("INSERT INTO businessprocess (name, type, map, responsible) VALUES (?,?,?,?)",
+    var results = await pool.promise().query("INSERT INTO businessprocess (name, description, type, map, responsible) VALUES (?,?,?,?,?)",
     [
       process.name,
+      process.description,
       process.type,
       process.map,
       process.responsible
@@ -65,11 +66,10 @@ async function add(process) {
 
 async function add_process_indicator(indicatorId, processId) {
   try {
-    var results = await pool.promise().query("INSERT INTO indicator_businessprocess (indicator, process, real_value) VALUES (?,?,?)",
+    var results = await pool.promise().query("INSERT INTO indicator_businessprocess (indicator, process) VALUES (?,?)",
     [
       indicatorId,
       processId,
-      null,
     ]
     ); 
     console.log("\x1b[35m%s\x1b[0m",`[app db] Bussiness process ${JSON.stringify(processId)} related with indicator ${JSON.stringify(indicatorId)}`);
@@ -93,9 +93,10 @@ async function remove(id) {
 async function update(process) {
   try {
     var results = await pool.promise().query(
-      "UPDATE businessprocess SET name = ?, description = ?, type = ?, responsible = ? WHERE id = ?",
+      "UPDATE businessprocess SET name = ?, description = ?, type = ?, map = ?, responsible = ? WHERE id = ?",
       [
         process.name,
+        process.description,
         process.type,
         process.map,
         process.responsible,

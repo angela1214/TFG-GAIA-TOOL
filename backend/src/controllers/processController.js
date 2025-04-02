@@ -1,6 +1,8 @@
 const processRepository = require('../repositories/processRepository');
 const factorRepository = require('../repositories/factorRepository');
 const indicatorAppRepository = require('../repositories/indicatorAppRepository');
+const organizationRepository = require('../repositories/organizationRepository');
+
 const { validationResult } = require('express-validator');
 const Process = require('../models/process');
 
@@ -21,7 +23,7 @@ async function get_all_procesess(req, res) {
 }
 
 async function create_process(req, res) {
-
+    console.log(req)
     const errors = validationResult(req);
 
     if (!errors.isEmpty()) {
@@ -43,7 +45,7 @@ async function create_process(req, res) {
             });
         }
 
-        const newProcess = new Process(process.name, process.type, process.map, process.responsible);
+        const newProcess = new Process(process.name, process.description, process.type, null, process.responsible);
 
         const processId = await processRepository.add(newProcess);
 
@@ -126,6 +128,51 @@ async function get_process(req, res) {
     } catch (error) {
         console.error(error);
         return res.status(500).json({ message: 'Error in the server' });
+    }
+}
+
+
+/* 
+    Función para obtener la organización asociada a un proceso de negocio, que ha sido asociada al elegir 
+    los factores críticos de éxito (definidos en la organizacion) en la creación del proceso de negocio
+*/
+async function get_organization_from_process(req, res) {
+    const {id} = req.params;
+    
+    if (id != undefined && id != null){
+        var indicators = await processRepository.get_indicators_by_processId(id);
+        if (indicators.length != 0){
+            console.log(indicators)
+            var indId = indicators[0]["indicator"];
+            console.log(indId)
+            var ind = await indicatorAppRepository.getById(indId);
+            console.log(ind)
+            var factor = await factorRepository.getById(ind.criticalFactorID);
+            if (factor != undefined){
+                var org = await organizationRepository.getById(factor.organization);
+                if (org != undefined){
+                    return res.status(200).json({
+                        title: "Get organization's business process",
+                        organization: org.name,
+                    });
+                }
+            }
+        }
+    }
+}
+
+/* Función para obtener los indicadores asociados a un proceso de negocio */
+async function get_indicators_from_process(req, res) {
+    const {id} = req.params;
+    
+    if (id != undefined && id != null){
+        var indicators = await processRepository.get_indicators_by_processId(id);
+        if (indicators.length != 0){
+            return res.status(200).json({
+                title: "Get indicators's business process",
+                indicators: indicators,
+            });
+        }
     }
 }
 
@@ -255,7 +302,8 @@ module.exports = {
     get_all_procesess,
     create_process,
     get_process,
-
+    get_organization_from_process,
+    get_indicators_from_process,
     update_organization,
     delete_organization,
     delete_all_organizations,

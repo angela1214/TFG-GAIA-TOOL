@@ -62,7 +62,7 @@ export default {
       isMobile: null,
       isModalActive: true,
       users: [],
-      options: ['admin', 'internal auditor', 'chief auditor']
+      options: ['admin', 'evaluator auditor', 'chief auditor']
     };
   },
   watch: {

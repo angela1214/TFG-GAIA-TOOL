@@ -20,11 +20,17 @@ router.get('/audits', auditController.get_all_audits);
 router.post('/audits', checkUserRole('chief auditor'), auditsValidator, auditController.create_audit);
 
 /*
+    POST /audits/id/evaluation
+    Contenido de la solicitud: {user: id, procesos_de_negocio: {}, relaciones: {}}
+*/
+router.post('/audits/:id/evaluation', auditsValidator, auditController.evaluate_audit);
+
+/*
     GET /audits/:id
     Contenido de la solicitud: {user: id, auditoria: id}
     Devuelve: la auditoria si se tienen autorización
 */
-// router.get('/audits/:id', checkUserRole('chief auditor'), auditController.get_audit);
+router.get('/audits/:id', checkUserRole('evaluator auditor'), auditController.get_audit);
 
 /*
     DELETE /audits/:id

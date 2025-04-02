@@ -1,16 +1,18 @@
 <template>
   <section class="custom-section">
-    <h1 class="title"> Organizations Management </h1>
-    <div v-if="userRole=='admin' || userRole=='chief auditor'" class="buttons">
-        <b-button class="mdi mdi-plus add-button" @click="isModalActive = true; action = 'add'"/>
-        <b-dropdown aria-role="list" position="is-bottom-left">
-              <template #trigger>
-                <b-button>
-                  <b-icon class="mdi mdi-dots-horizontal" size="is-medium"></b-icon>
-                </b-button>
-              </template>
-              <b-dropdown-item aria-role="listitem" @click="removeSelectedOrganizations">Remove selected</b-dropdown-item>
-          </b-dropdown>
+    <div style="display: flex; justify-content: space-between;">
+      <h1 class="title"> Organizations Management </h1>
+      <div v-if="userRole=='admin' || userRole=='chief auditor'" class="buttons">
+          <b-button class="mdi mdi-plus add-button" @click="isModalActive = true; action = 'add'"/>
+          <b-dropdown aria-role="list" position="is-bottom-left">
+                <template #trigger>
+                  <b-button>
+                    <b-icon class="mdi mdi-dots-horizontal" size="is-medium"></b-icon>
+                  </b-button>
+                </template>
+                <b-dropdown-item aria-role="listitem" @click="removeSelectedOrganizations">Remove selected</b-dropdown-item>
+            </b-dropdown>
+      </div>
     </div>
     <b-modal
       v-model="isModalActive"
