@@ -169,10 +169,10 @@ async function evaluate_audit(req, res) {
             var Ni = [];
             for (const i of Object.keys(procesess[p].indicators)){
                 const ind = await indicatorRepository.getById(procesess[p].indicators[i].id);
-                if (ind.goal == 'maximize') {
+                if (ind.goal.toLowerCase() == 'maximize') {
                     var n = procesess[p].indicators[i].real_value / procesess[p].indicators[i].ideal_value;
                     Ni.push(n);
-                } else {
+                } else if (ind.goal.toLowerCase() == 'minimize') {
                     var n = procesess[p].indicators[i].ideal_value / procesess[p].indicators[i].real_value;
                     Ni.push(n);
                 }
@@ -190,7 +190,7 @@ async function evaluate_audit(req, res) {
             console.log('-----------------------------------');
         }
 
-
+        console.log("results ", results);
         return res.status(200).json({
             title: 'Evaluate Audit',
             message: 'Audit evaluated successfully',
