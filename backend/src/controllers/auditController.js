@@ -171,9 +171,11 @@ async function evaluate_audit(req, res) {
                 const ind = await indicatorRepository.getById(procesess[p].indicators[i].id);
                 if (ind.goal.toLowerCase() == 'maximize') {
                     var n = procesess[p].indicators[i].real_value / procesess[p].indicators[i].ideal_value;
+                    if (n > 1) n = 1;
                     Ni.push(n);
                 } else if (ind.goal.toLowerCase() == 'minimize') {
                     var n = procesess[p].indicators[i].ideal_value / procesess[p].indicators[i].real_value;
+                    if (n > 1) n = 1;
                     Ni.push(n);
                 }
             }
