@@ -92,8 +92,8 @@ export default {
     },
     getUsers: async function() {
       try {
-        const response = await axiosInstance.get('http://localhost:3000/users');
-        this.users = response.data.users;
+        const response = await axiosInstance.get('/users');
+        this.users = response.data;
       } catch (error) {
         console.log(error.message);
       }
@@ -103,9 +103,7 @@ export default {
       for (let i=0; i< users.length; i++) {
         try {
           console.log(users[i])
-          const response = await axiosInstance.put(`http://localhost:3000/users/${users[i].id}`,{
-            user: users[i],
-          });
+          const response = await axiosInstance.put(`/users/${users[i].id}`, users[i]);
           this.$buefy.snackbar.open({
             message: `User with id ${users[i].id} updated successfully.`,
             actionText: 'OK',

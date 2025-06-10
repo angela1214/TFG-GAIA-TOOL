@@ -38,10 +38,10 @@
           </b-menu-item>
           <b-menu-item
             class="custom-item"
-            :active="selectedItem.label === 'Business Procesess' ? true : false"
-            :label="isCollapsed ? '' : 'Business Procesess'" 
+            :active="selectedItem.label === 'Business Processes' ? true : false"
+            :label="isCollapsed ? '' : 'Business Processes'" 
             icon="mdi mdi-handshake"
-            @click="selectItem({ label: 'Business Procesess', path: '/businessprocesess' })"
+            @click="selectItem({ label: 'Business Processes', path: '/businessprocesses' })"
           >
           </b-menu-item>
           <b-menu-item
@@ -104,8 +104,8 @@ export default {
         this.selectedItem = { label: 'Organizations', path: '/organizations' };
       } else if (path == '/indicators'){
         this.selectedItem = { label: 'Repository', path: '/indicators' };
-      } else if (path == '/businessprocesess'){
-        this.selectedItem = { label: 'Business Procesess', path: '/businessprocesess' };
+      } else if (path == '/businessprocesses'){
+        this.selectedItem = { label: 'Business Processes', path: '/businessprocesses' };
       } else if (path == '/audits'){
         this.selectedItem = { label: 'Audits', path: '/audits'};
       } else if (path == '/settings'){

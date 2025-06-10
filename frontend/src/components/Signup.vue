@@ -93,7 +93,7 @@
         <b-button
           class="button-next"  
           icon='chevron-right'
-          @click="onRegister"
+          @click="handleRegister"
           >
           Sign up
         </b-button>
@@ -144,19 +144,6 @@ export default {
     }
   },
   methods: {
-    onRegister: async function() {
-
-      var errorUser = await this.hasErrorUsername();
-      var errorPass = this.hasErrorPassword();
-
-      var errorName = this.hasErrorName();
-      var errorEmail = this.hasErrorEmail();
-
-      if(!errorUser && !errorPass && !errorName && !errorEmail){
-        this.isLoading = true;
-        this.handleRegister();
-      }
-    },
     clearErrorUsername: function() {
       this.messageUsername = '';
     },
@@ -169,87 +156,15 @@ export default {
     clearErrorEmail: function() {
       this.messageEmail = '';
     },
-    hasNumbers: function(str) {
-      const regex = /\d/;
-      return regex.test(str);
-    },
-    hasErrorUsername: async function() {
-      var error = false;
-
-      // Comprobar que el usuario no es vacío
-      if(this.username == ''){
-        this.messageUsername='Enter a username.';
-        error=true;
-      }
-
-      // Comprobar si ya existe el usuario
-      try {
-        const response = await axiosInstance.get('http://localhost:3000/users');
-        if (response.data.length>0){
-          response.data.filter(user => {
-            if (user.username == this.username) {
-              error=true;
-              this.messageUsername='A user with this username already exists.';
-            }
-          });
-        }
-      } catch (error) {
-        console.log(error.message);
-        error = true;
-      }
-      return error;
-    },
-    hasErrorPassword: function() {
-      var error = false;
-      if (this.password.length < 5){
-        this.messagePassword = 'The password must be longer than 5 characters.';
-        error = true;
-      }
-      if (!this.hasNumbers(this.password)){
-        this.messagePassword.includes("password") ? 
-        this.messagePassword+=' Also, it must contain at least one digit.' : 
-        this.messagePassword='The password must contain at least one digit.';
-        error = true;
-      }
-      return error;
-    },
-    hasErrorName: function() {
-      var error = false;
-      // Comprobar que el nombre no es vacío
-      if(this.name == ''){
-        this.messageName='Enter a name.';
-        error=true;
-      }
-      return error;
-    },
-    hasErrorEmail: function() {
-      var error = false;
-
-      // Comprobar que el nombre no es vacío
-      if(this.email == ''){
-        this.messageEmail='Enter a email.';
-        error=true;
-      }
-      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.(com|es|net|org|edu|gov|mil|info|co|biz|io|me|name|tv|shop|app)$/;
-      if (!emailRegex.test(this.email)){
-        this.messageEmail.includes("email") ? 
-        this.messageEmail+=' Also, it must be in the format: user@domain.com (e.g., name@example.com, name@example.org, name@example.net).' : 
-        this.messageEmail='The email must be in the format: user@domain.com (e.g., name@example.com, name@example.org, name@example.net).';
-        error=true;
-      }
-      return error;
-    },
     handleRegister: async function() {
       try {
-        const user = {
+        this.isLoading = true;
+        const response = await axiosInstance.post('/register', {
           username: this.username,
           password: this.password,
           name: this.name,
-          lastname: this.lastname,
+          first_second_name: this.lastname,
           email: this.email,
-        };
-        const response = await axiosInstance.post('http://localhost:3000/register', {
-          user: user,
         });
         this.isLoading = false;
         localStorage.setItem('id', response.data.id);
@@ -260,9 +175,26 @@ export default {
         this.$emit('registered');
         this.$router.push('/home');
       } catch (error) {
-        console.log(error.message);
         this.isLoading = false;
-        /// SE HA PRODUCIDO UN ERROR, INTENTELO DE NUEVO (VER RESPUESTAS DE BACK)
+        switch (error.response.status) {
+          case 400:
+            if (error.response.data.errors.username) {
+              this.messageUsername = error.response.data.errors.username;
+            }
+            if (error.response.data.errors.password) {
+              this.messagePassword = error.response.data.errors.password;
+            }
+            if (error.response.data.errors.name) {
+              this.messageName = error.response.data.errors.name;
+            }
+            if (error.response.data.errors.email) {
+              this.messageEmail = error.response.data.errors.email;
+            }
+            break;
+          default:
+            console.log(error.response)
+            break;
+        }  
       }
     },
   },

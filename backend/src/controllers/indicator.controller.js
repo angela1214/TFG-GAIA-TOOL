@@ -1,0 +1,179 @@
+const Indicators = require('../models/indicator.model.js');
+const sequelize = require('../config/sequelize.js');
+const handleValidation = require('../validators/handleValidations.js');
+const ProcessIndicatorFactor = require('../models/process_indicator_factor.model.js');
+
+async function get_indicators(req, res) {
+    try {
+        const indicators = await Indicators.findAll();
+        res.status(200).json(indicators);
+    } catch (error) {
+        console.error('Error fetching indicators:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+}
+
+async function get_indicator(req, res) {
+    try {
+        const { id } = req.params;
+        const indicator = await Indicators.findOne({ where: { id } });
+        if (!indicator) {
+            return res.status(404).json({ error: 'Indicator not found' });
+        }
+        res.status(200).json(indicator);
+    } catch (error) {
+        console.error('Error fetching indicator:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+}
+
+async function create_indicator(req, res) {
+    if (handleValidation(req, res)) return;
+
+    const { name, dimension, formula, goal, measure, frequency, level } = req.body;
+
+    try {
+        const existingInd = await Indicators.findOne({ where: { name } });
+        if (existingInd) {
+            return res.status(406).json({
+                message: 'Indicator already exists',
+            });
+        }
+
+        const newIndicator = await Indicators.create(
+            { name, dimension, formula, goal, measure, frequency, level }
+        );
+
+        res.status(201).json({
+            id: newIndicator.id,
+            message: 'Indicator created successfully',
+        });
+
+    } catch (error) {
+        console.error('Error creating indicator:', error);
+        res.status(500).json({ error: 'Internal server error' })
+    }
+}
+
+
+async function update_indicator(req, res) {
+    if (handleValidation(req, res)) return;
+
+    const { id } = req.params;
+    const { name, dimension, formula, goal, measure, frequency, level } = req.body;
+
+    try {
+        const indicator = await Indicators.findOne({ where: { id } });
+        if (!indicator) {
+            return res.status(404).json({ error: 'Indicator not found' });
+        }
+
+        await Indicators.update(
+            { name, dimension, formula, goal, measure, frequency, level },
+            { where: { id } }
+        );
+
+        res.status(200).json({
+            message: 'Indicator updated successfully',
+        });
+
+    } catch (error) {
+        console.error('Error updating indicator:', error);
+        res.status(500).json({ error: 'Internal server error' })
+    }
+}
+
+async function delete_indicator(req, res) {
+    const { id } = req.params;
+
+
+    try {
+        const indicator = await Indicators.findOne({ where: { id } });
+        if (!indicator) {
+            return res.status(404).json({ error: 'Indicator not found' });
+        }
+
+        const indicators = await ProcessIndicatorFactor.findAll({ where: { indicator: id } })
+
+        if (indicators.length > 0) {
+            return res.status(400).json({
+                error: 'Cannot delete indicator because it is associated with one or more processes',
+            });
+        }
+
+        await Indicators.destroy({ where: { id } });
+
+        res.status(200).json({
+            message: 'Indicator deleted successfully',
+        });
+
+    } catch (error) {
+        console.error('Error deleting indicator:', error);
+        res.status(500).json({ error: 'Internal server error' })
+    }
+}
+
+async function delete_indicators(req, res) {
+    const { ids } = req.body;
+    
+    if (!Array.isArray(ids) || ids.length === 0) {
+        return res.status(400).json({ error: 'Invalid request: ids must be a non-empty array' });
+    }
+
+    const transaction = await sequelize.transaction();
+
+    try {
+
+        // Buscar los indicadores existentes
+        const indicators = await Indicators.findAll({ where: { id: ids }, transaction });
+        const foundIds = indicators.map(indicator => indicator.id);
+        const notFoundIds = ids.filter(id => !foundIds.includes(id));
+        
+        // Si no se encuentra ningun id
+        if (foundIds.length === 0) {
+            return res.status(404).json({ error: 'No indicators found for the provided ids ' });
+        }
+
+        const rowWithIndicators = await ProcessIndicatorFactor.findAll({ where: { indicator: ids } })
+        const notPossibleToDelete = rowWithIndicators.map(row => row.indicator);
+        const foundIdsFiltered = foundIds.filter(id => !notPossibleToDelete.includes(id));
+
+        if (foundIdsFiltered.length === 0) {
+            return res.status(400).json({
+                error: 'Cannot delete indicators because they are associated with one or more processes',
+            });
+        }
+
+        // Si se encuentran algunos, entonces se eliminan
+        if (foundIdsFiltered.length > 0) {
+            await Indicators.destroy({ where: { id: foundIdsFiltered }, transaction });
+        }
+
+        await transaction.commit();
+
+        if (notFoundIds.length > 0) {
+            res.status(200).json({
+                message: 'Some indicators were not found',
+                deletedIds: foundIdsFiltered,
+                notFoundIds: notFoundIds,
+                notPossibleToDelete: notPossibleToDelete,
+            });
+        } else {
+            res.status(200).json({message: 'Indicators deleted successfully',});
+        }
+
+    } catch (error) {
+        await transaction.rollback();
+        console.error('Error deleting indicators:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+}
+
+module.exports = {
+    get_indicators,
+    get_indicator,
+    create_indicator,
+    update_indicator,
+    delete_indicator,
+    delete_indicators,
+}

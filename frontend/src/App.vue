@@ -147,7 +147,7 @@ export default {
       this.$router.push("/signup").catch((error)=>{this.manageError(error)});
     },
     logout: async function() {
-      const response = await axiosInstance.get(`http://localhost:3000/logout`);
+      const response = await axiosInstance.get(`/logout`);
       if (response.status == 200){
         this.$router.push("/welcome").catch((error)=>{this.manageError(error)});
         this.isLogged = false;

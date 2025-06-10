@@ -1,11 +1,7 @@
-# TFG-GAIA-TOOL
+# TFG GaiaTool v2
 
-## Configurar MySQL Workbench
-
-Ejecutar el script `/backend/database/db.sql` en el workbench.
-
-## Lanzar la aplicación
-
-1. Situarse en la carpeta TFG-GAIA-TOOL.
-2. Ejecutar `npm run dev`, este comando levanta tanto el backend como el frontend.
-3. Conectarse desde el navegador a `localhost:5000`.
+# Lanzar la aplicación
+1. Si el equipo es Windows, tener instalado Docker Desktop
+2. Ejecutar `docker compose pull`
+3. Ejecutar `docker compose build`
+3. Ejecutar `docker compose up -d`

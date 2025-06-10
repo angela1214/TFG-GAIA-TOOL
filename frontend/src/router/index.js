@@ -3,7 +3,7 @@ import Router from 'vue-router';
 import userRoutes from './user';
 import organizationRoutes from './organizations';
 import indicatorRoutes from './indicators';
-import procesessRoutes from './businessProcesess';
+import processesRoutes from './businessProcesses';
 import auditsRoutes from './audits';
 
 Vue.use(Router);
@@ -14,7 +14,7 @@ const router = new Router({
         ...userRoutes,
         ...organizationRoutes,
         ...indicatorRoutes,
-        ...procesessRoutes,
+        ...processesRoutes,
         ...auditsRoutes,
         {
             path: '/:catchAll(.*)',

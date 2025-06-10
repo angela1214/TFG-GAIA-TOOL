@@ -80,56 +80,31 @@ export default {
     clearErrorPassword: function() {
       this.messagePassword = '';
     },
-    hasNumbers: function(str) {
-      const regex = /\d/;
-      return regex.test(str);
+    onRegister: function() {
+      this.$router.push('/signup')
     },
-    hasErrorUsername: async function() {
-      var error = false;
-
-      // Comprobar que el usuario no es vacío
+    hasErrorUsername: function() {
       if(this.username == ''){
         this.messageUsername='Enter your username.';
-        error=true;
-        return error;
+        return true;
       }
-
-      // Cambio el valor, suponiendo que el usuario no existe
-      error = true;
-      var message='This username doesn´t exit. Try again.';
-      // Comprobar si ya existe el usuario
-      try {
-        const response = await axiosInstance.get('http://localhost:3000/users');
-        response.data.users.forEach(user => {
-          if (user.username == this.username) {
-            error=false;
-            message='';
-          }
-        });
-        this.messageUsername=message;
-      } catch (error) {
-        console.log(error.message);
-        error = true;
-      }
-      return error;
+      return false;
     },
     hasErrorPassword: function() {
-      var error = false;
-      // Comprobar que la contraseña no es vacía
       if(this.password == ''){
         this.messagePassword='Enter your password.';
-        error=true;
+        return true;
       }
-      return error;
+      return false;
     },
     handleLogin: async function() {
-      var errorUser = await this.hasErrorUsername();
-      var errorPass = await this.hasErrorPassword();
+      var errorUser = this.hasErrorUsername();
+      var errorPass = this.hasErrorPassword();
       if(!errorUser && !errorPass){
         try {
           this.isLoading = true;
           this.username = this.username.trim();
-          const response = await axiosInstance.post('http://localhost:3000/login', {
+          const response = await axiosInstance.post('/login', {
             username: this.username,
             password: this.password,
           });
@@ -142,21 +117,18 @@ export default {
           this.$emit('logged');
           this.$router.push('/home');
         } catch (error) {
-          console.log(error.message)
           this.isLoading = false;
-          switch(error.status){
-            case HttpStatusCode.Unauthorized:
-              this.messagePassword = 'Invalid credentials.';
+          switch (error.response.status) {
+            case 401:
+              this.messagePassword = error.response.data.error;
               break;
             default:
+              console.log(error.response);
               break;
           }
         }
       }
     },
-    onRegister: function() {
-      this.$router.push('/signup')
-    }
   },
 };
 </script>

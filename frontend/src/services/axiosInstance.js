@@ -1,9 +1,8 @@
-// src/services/axiosInstance.js
 import axios from 'axios';
 
 // Crear la instancia de Axios
 const axiosInstance = axios.create({
-  baseURL: 'http://localhost:3000/',  // Base URL de tu API
+  baseURL: 'http://localhost:3000/api/v2',  // Base URL de tu API
   headers: {
     'Content-Type': 'application/json',  // Asegúrate de enviar los datos en JSON
   }

@@ -405,8 +405,8 @@ export default {
   methods: {
     getOrganization: async function(id) {
       try {
-          const response = await axiosInstance.get(`http://localhost:3000/organizations/${id}`);
-          var org = response.data.organization;
+          const response = await axiosInstance.get(`/organizations/${id}`);
+          var org = response.data;
           this.name = org.name;
           this.description = org.description;
           this.country = org.country;
@@ -431,25 +431,51 @@ export default {
     },
     removeSelectedOrganizations: async function() {
       try {
-        const response = await axiosInstance.delete(`http://localhost:3000/organizations`, {
-          data: {organizations: this.organizationsSelected}
+        this.$buefy.dialog.confirm({
+          title: 'Remove Organization',
+          message: 'Are you sure you want to remove the selected organizations?',
+          confirmText: 'Yes, remove',
+          cancelText: 'No, cancel',
+          type: 'is-danger',
+          onConfirm: async () => {
+            const response = await axiosInstance.delete(`/organizations`, {
+              data: {ids: this.organizationsSelected.map(org => org.id)}
+            });
+            if (response.status == 200){
+              this.getOrganizations();
+            }
+            this.organizationsSelected = [];
+          }
         });
-        if (response.status == 200){
-          this.getOrganizations();
-        }
       } catch(error) {
-        console.log(error);
+        this.$buefy.snackbar.open({
+          message: error.response.data.error || 'Error removing organization',
+          duration: 5000,
+          type: 'is-danger',
+        });
       }
-      this.organizationsSelected = [];
     },
     removeOrganization: async function(row) {
       try {
-        const response = await axiosInstance.delete(`http://localhost:3000/organizations/${row.id}`);
-        if (response.status == 200){
-          this.getOrganizations();
-        }
+        this.$buefy.dialog.confirm({
+          title: 'Remove Organization',
+          message:`Are you sure you want to remove ${row.name}?`,
+          confirmText: 'Yes, remove',
+          cancelText: 'No, cancel',
+          type: 'is-danger',
+          onConfirm: async () => {
+            const response = await axiosInstance.delete(`/organizations/${row.id}`);
+            if (response.status == 200){
+              this.getOrganizations();
+            }
+          }
+        });
       } catch(error) {
-        console.log(error);
+        this.$buefy.snackbar.open({
+          message: error.response.data.error || 'Error removing organization',
+          duration: 5000,
+          type: 'is-danger',
+        });
       }
     },
     removeTag: function(tagtype, index) {
@@ -460,9 +486,9 @@ export default {
     },
     getOrganizations: async function() {
       try {
-        const response = await axiosInstance.get(`http://localhost:3000/organizations`);
+        const response = await axiosInstance.get(`/organizations`);
         this.organizations = [];
-        response.data.organizations.forEach(organization => {
+        response.data.forEach(organization => {
           organization.goals = organization.goals.split(";");
           organization.factors = organization.factors.split(";");
           var stringGoals = '';
@@ -500,18 +526,15 @@ export default {
       try {
           this.action = 'add';
           this.isLoading = true;
-          var organization = {
-            'name': this.name,
-            'description': this.description,
-            'country': this.country,
-            'sector': this.sector,
-            'rangeEmployees': this.rangeEmployees,
-            'website': this.website,
-            'goals': this.goals,
-            'factors': this.factors,
-          }
-          const response = await axiosInstance.post(`http://localhost:3000/organizations`, {
-            organization: organization,
+          const response = await axiosInstance.post(`/organizations`, {
+            name: this.name,
+            description: this.description,
+            country: this.country,
+            sector: this.sector,
+            rangeEmployees: this.rangeEmployees,
+            website: this.website,
+            goals: this.goals,
+            factors: this.factors,
           });
           this.getOrganizations();
           this.isLoading = false;
@@ -524,19 +547,15 @@ export default {
     editOrganization: async function() {
       try {
         this.isLoading = true;
-        var organization = {
-          'name': this.name,
-          'description': this.description,
-          'country': this.country,
-          'sector': this.sector,
-          'rangeEmployees': this.rangeEmployees,
-          'website': this.website,
-          'goals': this.goals,
-          'factors': this.factors,
-          'id': this.idOrganization,
-          }
-        const response = await axiosInstance.put(`http://localhost:3000/organizations/${this.idOrganization}`, {
-          organization: organization,
+        const response = await axiosInstance.put(`/organizations/${this.idOrganization}`, {
+          name: this.name,
+          description: this.description,
+          country: this.country,
+          sector: this.sector,
+          rangeEmployees: this.rangeEmployees,
+          website: this.website,
+          goals: this.goals,
+          factors: this.factors,
         });
         this.isLoading = false;
         this.isModalActive = false;
@@ -547,43 +566,34 @@ export default {
       }
     },
     handleErrors: function(error) {
+      console.log(error.response);
       switch(error.response.status) {
         case 406:
-          if (error.response.data.errors != undefined && error.response.data.errors.some(e => e.path === 'organization.goals')) {
-            this.messageGoals = 'Goals are too long. Maximum length is 1000 characters.';
-          }
-          if (error.response.data.errors != undefined && error.response.data.errors.some(e => e.path === 'organization.factors')) {
-            this.messageFactors = 'Factors are too long. Maximum length is 1000 characters.';
-          }
-          if (error.response.data.fields[0] == 'name'){
-            this.messageName='A organization with this username already exists.';
+          if (error.response.data.errors.name){
+            this.messageName = error.response.data.errors.name;
           }
           break;
         case 400:
-          error.response.data.errors.forEach(field => {
-          switch(field.path) {
-            case 'organization.name': 
-              this.messageName='The name cannot be empty.';
-              break;
-            case 'organization.country':
-              this.messageCountry= 'Select a country.';
-              break;
-            case 'organization.sector':
-              this.messageSector = 'Select a sector.';
-              break;
-            case 'organization.website':
-              this.messageWebsite = 'Enter a URL website.';
-              break;
-            case 'organization.goals':
-              this.messageGoals = 'Enter at least one success goal.';
-              break;
-            case 'organization.factors':
-              this.messageFactors = 'Enter at least one critical success factor.';
-              break;
-            default:
-              break;
-            }
-          })
+          if (error.response.data.errors.name) {
+            this.messageName = error.response.data.errors.name;
+          }
+          if (error.response.data.errors.country) {
+            this.messageCountry = error.response.data.errors.country;
+          }
+          if (error.response.data.errors.sector) {
+            this.messageSector = error.response.data.errors.sector;
+          }
+          if (error.response.data.errors.website) {
+            this.messageWebsite = error.response.data.errors.website;
+          }
+          if (error.response.data.errors.goals) {
+            this.messageGoals = error.response.data.errors.goals;
+          }
+          if (error.response.data.errors.factors) {
+            this.messageFactors = error.response.data.errors.factors;
+          }
+          break;
+        default:
           break;
       }
     }

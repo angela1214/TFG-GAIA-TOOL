@@ -182,7 +182,7 @@
               placeholder="Indicate the level of reference"
               :icon-right="level_of_reference != '' && level_of_reference != null ? 'close-circle' : ''"
               icon-right-clickable
-              @icon-right-click="level_of_reference=''"
+              @icon-right-click="level_of_reference=null"
             >
             </b-input>
           </b-field>         
@@ -198,7 +198,7 @@
           type="is-primary"
           @click="editIndicator" />
         <b-button
-          v-else
+          v-if="action == 'add'"
           label="Add"
           type="is-primary"
           @click="addIndicator" />
@@ -310,6 +310,7 @@ export default {
         this.measure = null;
         this.frequency = null;
         this.level_of_reference = null;
+        this.action = null;
         this.messageName = '';
         this.messageDimension = '';
         this.messageGoal = '';
@@ -407,14 +408,14 @@ export default {
     },
     getIndicator: async function(id) {
       try {
-          const response = await axiosInstance.get(`http://localhost:3000/indicators/${id}`);
-          var ind = response.data.indicator;
+          const response = await axiosInstance.get(`/indicators/${id}`);
+          var ind = response.data;
           this.name = ind.name;
-          this.dimension = ind.dimension;
+          this.dimension = ind.dimension.charAt(0).toUpperCase() + ind.dimension.slice(1);
           this.formula = ind.formula;
-          this.goal = ind.goal;
+          this.goal = ind.goal.charAt(0).toUpperCase() + ind.goal.slice(1);
           this.measure = ind.measure;
-          this.frequency = ind.frequency;
+          this.frequency = ind.frequency.charAt(0).toUpperCase() + ind.frequency.slice(1);
           this.level_of_reference = ind.level;
           this.idIndicator = ind.id;
           this.isModalActive = true;
@@ -432,31 +433,39 @@ export default {
     },
     removeSelectedIndicators: async function() {
       try {
-        const response = await axiosInstance.delete(`http://localhost:3000/indicators`, {
-          data: { indicators: this.indicatorsSelected },
+        const response = await axiosInstance.delete(`/indicators`, {
+          data: { ids: this.indicatorsSelected.map(indicator => indicator.id) },
         });
         if (response.status == 200){
           this.getIndicators();
         }
+        this.indicatorsSelected = [];
       } catch(error) {
-        console.log(error);
+        this.$buefy.snackbar.open({
+          message: error.response.data.error || 'Error removing indicators',
+          duration: 5000,
+          type: 'is-danger',
+        });
       }
-      this.indicatorsSelected = [];
     },
     removeIndicator: async function(row) {
       try {
-        const response = await axiosInstance.delete(`http://localhost:3000/indicators/${row.id}`);
+        const response = await axiosInstance.delete(`/indicators/${row.id}`);
         if (response.status == 200){
           this.getIndicators();
         }
       } catch(error) {
-        console.log(error);
+        this.$buefy.snackbar.open({
+          message: error.response.data.error || 'Error removing indicator',
+          duration: 5000,
+          type: 'is-danger',
+        });
       }
     },
     getIndicators: async function() {
       try {
-        const response = await axiosInstance.get(`http://localhost:3000/indicators`);
-        this.indicators = response.data.indicators;
+        const response = await axiosInstance.get(`/indicators`);
+        this.indicators = response.data;
       } catch (error) {
         console.log(error);
       }
@@ -465,7 +474,8 @@ export default {
       try {
           this.action = 'add';
           this.isLoading = true;
-          var indicator = {
+
+          const response = await axiosInstance.post(`/indicators`, {
             'name': this.name,
             'dimension': this.dimension,
             'formula': this.formula,
@@ -473,9 +483,6 @@ export default {
             'measure': this.measure,
             'frequency': this.frequency,
             'level': this.level_of_reference,
-          }
-          const response = await axiosInstance.post(`http://localhost:3000/indicators`, {
-            indicator: indicator,
           });
           this.getIndicators();
           this.isLoading = false;
@@ -488,7 +495,7 @@ export default {
     editIndicator: async function() {
       try {
         this.isLoading = true;
-        var indicator = {
+        const response = await axiosInstance.put(`/indicators/${this.idIndicator}`, {
           'name': this.name,
           'dimension': this.dimension,
           'formula': this.formula,
@@ -497,10 +504,6 @@ export default {
           'frequency': this.frequency,
           'level': this.level_of_reference,
           'id': this.idIndicator
-        }
-        console.log(indicator)
-        const response = await axiosInstance.put(`http://localhost:3000/indicators/${this.idIndicator}`, {
-          indicator: indicator,
         });
         this.isLoading = false;
         this.isModalActive = false;
@@ -514,35 +517,31 @@ export default {
       if (this.isModalActive){
         switch(error.response.status) {
           case 406:
-            if (error.response.data.fields[0] == 'name'){
-              this.messageName='A indicator with this name already exists.';
+            if (error.response.data.errors.name) {
+              this.messageName = error.response.data.errors.name;
             }
             break;
           case 400:
-            error.response.data.errors.forEach(field => {
-            switch(field.path) {
-              case 'indicator.name': 
-                this.messageName='The name cannot be empty.';
-                break;
-              case 'indicator.dimension':
-                this.messageDimension= 'Select or add a dimension.';
-                break;
-              case 'indicator.formula':
-                this.messageFormula = 'The formula cannot be empty.';
-                break;
-              case 'indicator.goal':
-                this.messageGoal = 'Select a goal.';
-                break;
-              case 'indicator.measure':
-                this.messageMeasure = 'Introduce a unit of measurement.';
-                break;
-              case 'indicator.frequency':
-                this.messageFrequency = 'Select a frequency.';
-                break;
-              default:
-                break;
-              }
-            })
+            if (error.response.data.errors.name) {
+              this.messageName = error.response.data.errors.name;
+            }
+            if (error.response.data.errors.dimension) {
+              this.messageDimension = error.response.data.errors.dimension;
+            }
+            if (error.response.data.errors.formula) {
+              this.messageFormula = error.response.data.errors.formula;
+            }
+            if (error.response.data.errors.goal) {
+              this.messageGoal = error.response.data.errors.goal;
+            }
+            if (error.response.data.errors.measure) {
+              this.messageMeasure = error.response.data.errors.measure;
+            }
+            if (error.response.data.errors.frequency) {
+              this.messageFrequency = error.response.data.errors.frequency;
+            }
+            break;
+          default:
             break;
         }
       } else {

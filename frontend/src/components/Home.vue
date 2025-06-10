@@ -17,30 +17,30 @@
     </div>
     <div class="grid-item">
       <div class="custome-card" @click="onBusiness"> 
-        <img class="img-card" id="img-procesess" src="../assets/images/businessprocess.png" width="50" height="50">
-        <h1 class="title-card little-title">BUSINESS PROCESESS MANAGEMENT</h1>
-        <p class="description-card little-description">Managing the strategic, key and support procesess of organizations.</p>
+        <img class="img-card" id="img-processes" src="../assets/images/businessprocess.png" width="50" height="50">
+        <h1 class="title-card little-title">BUSINESS PROCESSES MANAGEMENT</h1>
+        <p class="description-card little-description">Managing the strategic, key and support processes of organizations.</p>
       </div>
     </div>
     <div class="grid-item">
       <div class="custome-card" @click="onAudits">
         <img class="img-card" id="img-organisation" src="../assets/images/auditorias.png" width="50" height="50">
         <h1 class="title-card">AUDITS MANAGEMENT</h1>
-        <p class="description-card">Performance of audits, evaluating the sustainainability indicators in the business procesess.</p>
+        <p class="description-card">Performance of audits, evaluating the sustainainability indicators in the business processes.</p>
       </div>
     </div>
     <div class="grid-item">
       <div class="custome-card">
-        <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
-        <h1 class="title-card">GESTÍON DE ORGANIZACIONES</h1>
-        <p class="description-card">Gestionar los datos de las organizaciones que serán evaluadas durante el proceso de auditoría</p>
+        <img class="img-card" id="img-organisation" src="../assets/images/reportes.png" width="50" height="50">
+        <h1 class="title-card">AUDITS REPORTS MANAGEMENT</h1>
+        <p class="description-card">Managing sustainability audit reports to know the mains issues related to assessment of sustainability indicators in the business processes.</p>
       </div>
     </div>
     <div class="grid-item">
       <div class="custome-card">
-        <img class="img-card" id="img-organisation" src="../assets/images/organisation.png" width="50" height="50">
-        <h1 class="title-card">GESTÍON DE ORGANIZACIONES</h1>
-        <p class="description-card">Gestionar los datos de las organizaciones que serán evaluadas durante el proceso de auditoría</p>
+        <img class="img-card" id="img-organisation" src="../assets/images/estadisticas.png" width="50" height="50">
+        <h1 class="title-card" style="margin-top: 10px;">STATISTICS MANAGEMENT</h1>
+        <p class="description-card">Managing statistics to analyse the trends about the sustainability economic, social, individual, enviromental and technical in the organisations.</p>
       </div>
     </div>
   </div>
@@ -110,7 +110,7 @@ export default {
       this.$router.push("/indicators").catch((error)=>{this.manageError(error)});
     },
     onBusiness: function() {
-      this.$router.push("/businessprocesess").catch((error)=>{this.manageError(error)});
+      this.$router.push("/businessprocesses").catch((error)=>{this.manageError(error)});
     },    
     onAudits: function() {
       this.$router.push("/audits").catch((error)=>{this.manageError(error)});

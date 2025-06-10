@@ -1,4 +1,4 @@
-import BusinessProcessView from '../views/BusinessProcesessView.vue';
+import BusinessProcessView from '../views/BusinessProcessesView.vue';
 import OrganizationView from '..//views/OrganizationView.vue';
 
 

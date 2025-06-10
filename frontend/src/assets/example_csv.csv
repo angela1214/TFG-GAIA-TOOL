@@ -1,2 +1,8 @@
 name;dimension;formula;goal;measure;frequency;level_of_reference
-INDICADOR NUEVITO;social;Indicator's formula;minimize;cm;daily;80%
+Percentage of increase in revenue;economic;((Sales value of the current period - Sales value of the previous period) / Sales value of the previous period) * 100;maximize;%;annual;50%
+Percentage of increase in exports;economic;((Value of exports of the current period - Value of exports of the previous period) / Value of exports of the previous period) * 100;maximize;%;annual;50%
+Change in the budget;economic;(Actual budget / Plan budget * 100) - 100;minimize;annual;50%
+Training of workers;social;(Number of training actions / Total number of employees);maximize;%;annual;50%
+Percentage of specialists leave;social;(Total departures / Average number of workers in the period) * 100;minimize;%;annual;50%
+Corruption cases;social;Number of corruption cases;minimize;persons;annual;0
+Fraud cases;social;Number of fraud cases;minimize;cases;annual;0
