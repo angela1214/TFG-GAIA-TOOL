@@ -5,3 +5,6 @@
 2. Ejecutar `docker compose pull`
 3. Ejecutar `docker compose build`
 3. Ejecutar `docker compose up -d`
+
+# Apagar la aplicación
+Ejecutar `docker compose down`
