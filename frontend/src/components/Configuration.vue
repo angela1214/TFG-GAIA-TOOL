@@ -103,7 +103,7 @@ export default {
       for (let i=0; i< users.length; i++) {
         try {
           console.log(users[i])
-          const response = await axiosInstance.put(`/users/${users[i].id}`, users[i]);
+          const response = await axiosInstance.put(`/users/${users[i].id}/permission`, {role: users[i].role});
           this.$buefy.snackbar.open({
             message: `User with id ${users[i].id} updated successfully.`,
             actionText: 'OK',

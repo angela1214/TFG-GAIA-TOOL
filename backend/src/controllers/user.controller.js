@@ -132,6 +132,28 @@ async function get_user(req, res) {
     }
 }
 
+async function change_role_user(req, res) {
+
+    const { id } = req.params;
+    const { role } = req.body;
+
+    try {
+        const user = await Users.findOne({ where: { id } });
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        await Users.update(
+            { role },
+            { where: { id } }
+        );
+        res.status(200).json({ message: 'User role updated successfully' });
+    } catch (error) {
+        console.error('Error updating user:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+}
+
 async function update_user(req, res) {
 
     if (handleValidation(req, res)) return;
@@ -180,5 +202,6 @@ module.exports = {
     get_users,
     get_user,
     update_user,
+    change_role_user,
     delete_user
 };

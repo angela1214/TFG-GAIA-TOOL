@@ -16,6 +16,8 @@ router.get('/users/:id', userController.get_user);
 
 router.put('/users/:id', checkUserRole('admin'), usersValidator, userController.update_user);
 
+router.put('/users/:id/permission', checkUserRole('admin'), userController.change_role_user);
+
 router.delete('/users/:id', checkUserRole('admin'), userController.delete_user);
 
 module.exports = router;

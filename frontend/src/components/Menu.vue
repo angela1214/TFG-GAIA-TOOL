@@ -165,7 +165,7 @@ export default {
   .icon-text {
     display: flex; 
     align-items: center;
-    justify-content: space-between;
+    gap: 10px;
     min-height: 40px;
   }
   .mdi {
