@@ -2,6 +2,7 @@ import WelcomeView from '../views/WelcomeView.vue';
 import LoginView from '../views/LoginView.vue';
 import HomeView from '../views/HomeView.vue';
 import ConfigurationView from '../views/ConfigurationView.vue';
+import ProfileView from '../views/ProfileView.vue';
 
 const userRoutes = [
     { 
@@ -18,6 +19,11 @@ const userRoutes = [
         path: '/signup', 
         name: 'Signup',
         component: LoginView 
+    },
+    { 
+        path: '/profile', 
+        name: 'Profile',
+        component: ProfileView 
     },
     { 
         path: '/home', 

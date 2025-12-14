@@ -110,6 +110,8 @@ export default {
         this.selectedItem = { label: 'Audits', path: '/audits'};
       } else if (path == '/settings'){
         this.selectedItem = { label: 'Settings', path: '/settings' };
+      } else if (path == '/profile'){
+        this.selectedItem = { label: 'Profile', path: '/profile' };
       }
     },
     selectItem(item) {

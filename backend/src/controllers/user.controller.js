@@ -1,15 +1,15 @@
 const Users = require('../models/user.model.js');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const sequelize = require('../config/sequelize.js');
 const handleValidation = require('../validators/handleValidations.js');
+const { sendRecoveryCode } = require('../services/mailer');
 
 async function register(req, res) {
 
     if (handleValidation(req, res)) return;
 
     const { username, password, name, first_second_name, email } = req.body;
-    const transaction = await sequelize.transaction();
+
     try {
         const existingUser = await Users.findOne({ where: { username } });
         if (existingUser) {
@@ -24,8 +24,8 @@ async function register(req, res) {
             name,
             first_second_name,
             email,
-            role: 'evaluator auditor'
-        }, { transaction });
+            role: 'evaluator_auditor'
+        });
 
         const userData = {
             id: newUser.id,
@@ -41,8 +41,6 @@ async function register(req, res) {
 
         res.cookie('jwt', token, cookiesOptions);
 
-        await transaction.commit();
-
         res.status(201).json({
             message: 'User registered successfully.',
             token: token,
@@ -51,23 +49,39 @@ async function register(req, res) {
             role: newUser.role
         });
     } catch (error) {
-        await transaction.rollback();
         console.error('Error registering user:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
 }
 
 async function login(req, res) {
-    const { username, password } = req.body;
+
+    const { username, email, password } = req.body;
     try {
-        const user = await Users.findOne({ where: { username } });
-        if (!user) {
-            return res.status(401).json({ error: 'Invalid username or password.' });
+
+        // Como no tiene la validación de cuerpo, se comprueba que se haya enviado username o email
+        if (!username && !email) {
+            return res.status(400).json({ error: 'Username or email is required.' });
         }
 
+        let user = null;
+        if (!username) {
+            user = await Users.findOne({ where: { username } });
+            if (!user) {
+                return res.status(401).json({ error: 'Invalid username.' });
+            }
+        }
+
+        if (!email) {
+            user = await Users.findOne({ where: { email } });
+            if (!user) {
+                return res.status(401).json({ error: 'Invalid email.' });
+            }
+        }
+        
         const isPasswordValid = await bcrypt.compare(password, user.password);
         if (!isPasswordValid) {
-            return res.status(401).json({ error: 'Invalid username or password.' });
+            return res.status(401).json({ error: 'Invalid password.' });
         }
 
         const userData = {
@@ -80,6 +94,7 @@ async function login(req, res) {
         const cookiesOptions = {
             expires: new Date(Date.now() + 60 * 60 * 1000),
             httpOnly: true,
+            secure: process.env.NODE_ENV === 'production', // Ver en que afecta
             path: '/',
         };
 
@@ -110,7 +125,10 @@ async function logout(req, res) {
 
 async function get_users(req, res) {
     try {
-        const users = await Users.findAll();
+        const users = await Users.findAll({
+            attributes: { exclude: ['password'] }
+        });
+
         res.status(200).json(users);
     } catch (error) {
         console.error('Error fetching users:', error);
@@ -121,7 +139,10 @@ async function get_users(req, res) {
 async function get_user(req, res) {
     const { id } = req.params;
     try {
-        const user = await Users.findOne({ where: { id } });
+        const user = await Users.findOne({
+            where: { id },
+            attributes: { exclude: ['password'] }
+        });
         if (!user) {
             return res.status(404).json({ error: 'User not found' });
         }
@@ -136,6 +157,11 @@ async function change_role_user(req, res) {
 
     const { id } = req.params;
     const { role } = req.body;
+
+    // Igual que login, no tiene validación de cuerpo, se comprueba que se haya enviado role
+    if (!role) {
+        return res.status(400).json({ error: "Role is required" });
+    }
 
     try {
         const user = await Users.findOne({ where: { id } });
@@ -154,12 +180,43 @@ async function change_role_user(req, res) {
     }
 }
 
+async function change_password_user(req, res) {
+    const { id } = req.params;
+    const { old_password, new_password } = req.body;
+
+    if (!old_password || !new_password) {
+        return res.status(400).json({ error: "Old password and new password are required" });
+    }
+
+    try {
+        const user = await Users.findOne({ where: { id } });
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+        const isPasswordValid = await bcrypt.compare(old_password, user.password);
+        if (!isPasswordValid) {
+            return res.status(401).json({ error: 'Invalid old password' });
+        }
+        const hashedPassword = await bcrypt.hash(new_password, 10);
+        await Users.update(
+            { password: hashedPassword },
+            { where: { id } }
+        );
+        res.status(200).json({ message: 'Password updated successfully' });
+    } catch (error) {
+        console.error('Error updating password:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+}
+
 async function update_user(req, res) {
 
-    if (handleValidation(req, res)) return;
-
     const { id } = req.params;
-    const { username, password, name, first_second_name, email, role } = req.body;
+    const { username, name, first_second_name, email } = req.body;
+
+    if (!username || !name || !email ) {
+        return res.status(400).json({ error: "Username, name and email are required" });
+    }
 
     try {
         const user = await Users.findOne({ where: { id } });
@@ -167,13 +224,12 @@ async function update_user(req, res) {
             return res.status(404).json({ error: 'User not found' });
         }
 
-        const hashedPassword = await bcrypt.hash(password, 10);
-
         await Users.update(
-            { username, password: hashedPassword, name, first_second_name, email, role },
+            { username, name, first_second_name, email },
             { where: { id } }
         );
         res.status(200).json({ message: 'User updated successfully' });
+        
     } catch (error) {
         console.error('Error updating user:', error);
         res.status(500).json({ error: 'Internal server error' });
@@ -195,6 +251,73 @@ async function delete_user(req, res) {
     }
 }
 
+async function recover_password(req, res) {
+    const { email } = req.body;
+
+    if (!email) {
+        return res.status(400).json({ error: "Email is required" });
+    }
+
+    const user = await Users.findOne({ where: { email } });
+    if (!user) {
+         return res.status(404).json({ error: "Email not valid" });
+    }
+
+    const code = generateRecoveryCode();
+    const expiry = new Date(Date.now() + 10*60*1000); // 10 minutes validity
+
+    // Save code and expiry in the database
+    await user.update({ recovery_code: code, code_expiry: expiry });
+
+    // Send email
+    const success = await sendRecoveryCode(email, code);
+
+    if (success) {
+        res.json({ message: "Recovery code sent to your email" });
+    } else {
+        res.status(500).json({ error: "Failed to send recovery email" });
+    }
+}
+
+async function check_recover_password(req, res) {
+
+    const {  email, code, password } = req.body;
+    if (!code || !email) {
+        return res.status(400).json({ error: "Email, code and password are required" });
+    }
+
+    const user = await Users.findOne({ where: { email } });
+    if (!user) {
+        res.status(404).json({ error: "User not found" });
+    } 
+
+    const datetime = new Date();
+    if (user.code_expiry < datetime) {
+        return res.status(400).json({ error: "Recovery code has expired" });
+    }
+    
+    if (user.recovery_code !== code) {
+        return res.status(400).json({ error: "Invalid recovery code" });
+    }
+
+    if (!password || password.length < 5 || password.length > 200 || !/\d/.test(password)) {
+        return res.status(400).json({ error: "Password must be at least 5 characters and contain at least one digit" });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await Users.update(
+        { password: hashedPassword, recovery_code: null, code_expiry: null },
+        { where: { id: user.id } }
+    );
+    res.json({ message: "Recovery code is valid" });
+
+}
+
+function generateRecoveryCode() {
+    return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
 module.exports = {
     register,
     login,
@@ -203,5 +326,8 @@ module.exports = {
     get_user,
     update_user,
     change_role_user,
-    delete_user
+    change_password_user,
+    delete_user,
+    recover_password,
+    check_recover_password
 };

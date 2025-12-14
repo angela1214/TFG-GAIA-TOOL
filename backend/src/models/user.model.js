@@ -22,7 +22,7 @@ User.init(
             allowNull: false,
         },
         name: {
-            type: DataTypes.STRING(50),
+            type: DataTypes.STRING(70),
             allowNull: false,
         },
         first_second_name: {
@@ -32,11 +32,21 @@ User.init(
         email: {
             type: DataTypes.STRING(50),
             allowNull: false,
+            unique: true,
         },
         role: {
-            type: DataTypes.STRING(50),
+            type: DataTypes.ENUM('admin', 'chief_auditor', 'evaluator_auditor'),
             allowNull: false,
+            defaultValue: 'evaluator_auditor',
         },
+        recovery_code: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+        },
+        code_expiry: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        }
     },
     {
         sequelize,

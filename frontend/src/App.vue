@@ -5,17 +5,7 @@
     </header>
     <header class="second-header">
       <div class="header-left">
-
-        <img class="img-logo" id="logo" src="./assets/images/logo.png" width="110" height="70" alt="Logo" @click="onLogo">
-
-        <b-button v-if="this.$route.path == '/login' || this.$route.path == '/signup'" class="button-left" @click="onWelcome">
-          <b-icon class="icon-account" icon="mdi mdi-arrow-left" size="is-medium"></b-icon>
-        </b-button>
-
-        <b-button v-if="this.$route.path != '/welcome' && this.isLogged && this.isMobile" class="button-left" @click="onHome">
-          <b-icon class="icon-account" icon="mdi mdi-home" size="is-medium"></b-icon>
-        </b-button>
-
+        <img class="clickable-image" id="logo" src="./assets/images/logo.png" width="110" height="70" alt="Logo" @click="onLogo">
       </div>
       <div class="header-right">
         <b-button v-if="!isLogged" class="button-right" @click="onLogin">
@@ -32,7 +22,7 @@
                   <b-icon class="icon-account" icon="mdi mdi-account-circle-outline" size="is-medium"></b-icon>
                 </b-button>
               </template>
-              <b-dropdown-item aria-role="listitem">Profile</b-dropdown-item>
+              <b-dropdown-item aria-role="listitem" @click="onProfile">Profile</b-dropdown-item>
               <b-dropdown-item aria-role="listitem" @click="logout">Logout</b-dropdown-item>
           </b-dropdown>
         </div>
@@ -45,8 +35,20 @@
       <Menu />
       <router-view class="content" @logged="afterLogin"></router-view>
     </main>
-    <footer class="footer">
-      <p>Footer</p>
+    <footer class="footer custom-footer">
+      <div class="grid-footer" style="margin-left: 20px;">
+        <img id="logo-umu" src="./assets/images/SelloUMU-white.png" width="80" alt="Logo UMU">
+      </div>
+      <div class="grid-footer">
+        <span><strong>Universidad de Murcia</strong></span>
+        <a href="https://www.um.es/web/informatica/" class="link">Facultad de informática</a>
+        <a href="https://www.um.es/web/siu/" class="link">Servicio de Información Universitario</a>
+      </div>
+      <div class="grid-footer">
+        <span><strong>Contacto</strong></span>
+        <span>Avda. Teniente Flomesta, 5 - 30003 (Espinardo, Murcia)</span>
+        <span>Teléfono: +34 868 88 88 88</span>
+      </div>
     </footer>
   </div>
 </template>
@@ -146,8 +148,11 @@ export default {
     onRegister: function() {
       this.$router.push("/signup").catch((error)=>{this.manageError(error)});
     },
+    onProfile: function() {
+      this.$router.push("/profile").catch((error)=>{this.manageError(error)});
+    },
     logout: async function() {
-      const response = await axiosInstance.get(`/logout`);
+      const response = await axiosInstance.post(`/logout`);
       if (response.status == 200){
         this.$router.push("/welcome").catch((error)=>{this.manageError(error)});
         this.isLogged = false;
@@ -277,10 +282,6 @@ export default {
   box-shadow: none !important;
 }
 
-.button-left {
-  display: none !important;
-}
-
 .icon-account {
   padding-top: 20px !important;
 }
@@ -306,6 +307,22 @@ export default {
   }
 }
 
+.clickable-image {
+  cursor: pointer;
+}
+
+.custom-footer {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 0.8rem;
+}
+
+.grid-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 10px;
+}
 
 @media only screen and (max-width: 670px) {
   .custom-title {
@@ -323,19 +340,11 @@ export default {
   .second-header {
     border-bottom: none;
   }
-  .img-logo {
-    display: none;
-  }
+}
 
-  .button-left {
-    display: block !important;
-    margin-left: 20px !important;
-    color: #98A869 !important;
-    padding: 0px !important;
-    border: none !important;
-    box-shadow: none !important;
-  }
-
+.link {
+  color: #ffffff;
+  text-decoration: underline;
 }
 
 </style>

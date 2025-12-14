@@ -1,8 +1,18 @@
 <template>
   <section id="login">
-    <h1 class="title">Login</h1>
+    <h1 class="title">Log in</h1>
     <form class="box">
-      <b-field 
+      <div style="display: flex; justify-content: flex-end; align-items: flex-start; gap: 15px;">
+        <label class="label">Choose how to log in</label>
+        <b-switch 
+          v-model="typeLogin"
+          true-value="Username"
+          false-value="Email"
+          >
+            {{ typeLogin }}  
+        </b-switch>
+      </div>
+      <b-field v-if="typeLogin == 'Username'"
         label="Username" 
         for="username"
         :type="messageUsername != '' || messagePassword != '' ? 'is-danger': ''"
@@ -20,7 +30,24 @@
           @input="clearErrorUsername"
         ></b-input>
       </b-field>
-
+      <b-field v-else
+        label="Email" 
+        for="email"
+        :type="messageEmail != '' || messagePassword != '' ? 'is-danger': ''"
+        :message=messageEmail>
+        <b-input
+          id="email"
+          v-model="email"
+          placeholder="Enter your email"
+          type="email"
+          icon="email"
+          icon-pack="mdi"
+          :icon-right="email != '' && email != null ? 'close-circle' : ''"
+          icon-right-clickable
+          @icon-right-click="email=''"
+          @input="clearErrorEmail"
+        ></b-input>
+      </b-field>
       <b-field 
         label="Password" 
         for="password"
@@ -35,6 +62,9 @@
           @input="clearErrorPassword">
         </b-input>
       </b-field>
+      <b-field>
+        <a href="#" @click.prevent="openModal()" class="forgot-link">Have you forgotten your password?</a>
+      </b-field>
       <b-field
       class="button-field">
         <b-button :inverted=true class="button-success" type="is-primary" @click="handleLogin">Continue</b-button>
@@ -47,6 +77,69 @@
         <b-button :inverted=true class="button-register" type="is-primary" @click="onRegister">Register</b-button>
       </b-field>
     </form>
+    <b-modal v-model="showModal" :can-cancel="['escape','x']">
+      <header class="modal-card-head">Recover password</header>
+      <section class="modal-card-body">
+        <b-field 
+          label="Email" 
+          for="email-recover"
+          :type="messageEmailRecover != '' ? 'is-danger': ''"
+          :message=messageEmailRecover
+          >
+          <b-input 
+            id="email-recover"
+            v-model="emailRecover"
+            placeholder="Enter your email"
+            @input="messageEmailRecover = ''"
+            >
+          </b-input>
+        </b-field>
+        <b-field
+          v-if="codeSent"
+          label="Code" 
+          for="code-recover"
+          :type="messageCodeRecover != '' ? 'is-danger': ''"
+          :message=messageCodeRecover
+          >
+          <b-input
+            id="code-recover"
+            v-model="codeRecover"
+            placeholder="Enter the code sent to your email" 
+            type="text"
+            @input="messageCodeRecover = ''"
+            >
+          </b-input>
+        </b-field>
+        <b-field 
+          v-if="codeSent"
+          label="Password" 
+          for="new-password"
+          :type="messagePasswordRecover != '' ? 'is-danger': ''"
+          :message=messagePasswordRecover
+          >
+          <b-input 
+            id="new-password"
+            v-model="newPassword"
+            placeholder="Enter a new password" 
+            type="password"
+            password-reveal
+            @input="messagePasswordRecover = ''"
+            >
+          </b-input>
+        </b-field>
+        <p v-if="codeSent && !expired" class="timer">
+          Code expires in <strong>{{ formattedTime }}</strong>
+        </p>
+        <div v-if="expired" class="error">
+          Code has expired. Please, request a new one.
+        </div>
+      </section>
+      <footer class="modal-card-foot custom-footer">
+        <b-button @click="showModal = false">Cancel</b-button>
+        <b-button class="is-primary" v-if="!codeSent" @click="sendCode()">Send code</b-button>
+        <b-button class="is-primary" v-if="codeSent" @click="recoverPassword()">Recover password</b-button>
+      </footer>
+    </b-modal>
   </section>
 </template>
 
@@ -57,24 +150,62 @@ export default {
   name: 'Login',
   data() {
     return {
+      typeLogin: 'Username',
       username: '',
+      email: '',
       password: '',
       messageUsername: '',
+      messageEmail: '',
       messagePassword: '',
       name: '',
-
+      codeRecover: '',
       isLoading: false,
+      showModal: false,
+      messageEmailRecover: '',
+      messagePasswordRecover: '',
+      messageCodeRecover: '',
+      emailRecover: '',
+      codeSent: false,
+      showPassword: false,
+      newPassword: '',
+      timeLeft: 600,
+      timer: null,
     };
   },
-  watch: {
-
+  computed: {
+    formattedTime() {
+      const minutes = Math.floor(this.timeLeft / 60)
+      const seconds = this.timeLeft % 60
+      return `${minutes}:${seconds.toString().padStart(2, '0')}`
+    },
+    expired() {
+      return this.timeLeft <= 0
+    }
   },
-  components: {
-
+  watch: {
+    codeSent: function(newVal) {
+      if (!newVal && newVal.length == 6) {
+        this.showPassword = true;
+      }
+    }
   },
   methods: {
+    openModal: function() {
+      this.showModal = true;
+      this.codeRecover = '';
+      this.newPassword = '';
+      this.emailRecover = '';
+      this.codeSent = false;
+      this.messageEmailRecover = '';
+      this.messagePasswordRecover = '';
+      this.messageCodeRecover = '';
+    },
     clearErrorUsername: function() {
       this.messageUsername = '';
+      this.messagePassword = '';
+    },
+    clearErrorEmail: function() {
+      this.messageEmail = '';
       this.messagePassword = '';
     },
     clearErrorPassword: function() {
@@ -83,50 +214,114 @@ export default {
     onRegister: function() {
       this.$router.push('/signup')
     },
-    hasErrorUsername: function() {
-      if(this.username == ''){
-        this.messageUsername='Enter your username.';
+    hasParamError: function(param) {
+      if(param == 'username' && this.username == '') {
+        this.messageUsername='Enter your username.'
         return true;
-      }
-      return false;
-    },
-    hasErrorPassword: function() {
-      if(this.password == ''){
-        this.messagePassword='Enter your password.';
+      } else if (param == 'email' && this.email == '') {
+        this.messageEmail='Enter your email.'
+        return true;
+      } else if (param == 'password' && this.password == '') {
+        this.messagePassword='Enter your password.'
         return true;
       }
       return false;
     },
     handleLogin: async function() {
-      var errorUser = this.hasErrorUsername();
-      var errorPass = this.hasErrorPassword();
-      if(!errorUser && !errorPass){
-        try {
-          this.isLoading = true;
-          this.username = this.username.trim();
-          const response = await axiosInstance.post('/login', {
-            username: this.username,
-            password: this.password,
-          });
-          this.isLoading = false;
-          localStorage.setItem('id', response.data.id);
-          localStorage.setItem('username', this.username);
-          localStorage.setItem('name', response.data.name);
-          localStorage.setItem('token', response.data.token);
-          localStorage.setItem('role', response.data.role);
-          this.$emit('logged');
-          this.$router.push('/home');
-        } catch (error) {
-          this.isLoading = false;
-          switch (error.response.status) {
-            case 401:
-              this.messagePassword = error.response.data.error;
-              break;
-            default:
-              console.log(error.response);
-              break;
-          }
+      var params = {}
+      if (this.typeLogin == 'Username') {
+        var errorUser = this.hasParamError('username');
+        this.username = this.username.trim();
+        params = { username: this.username, password: this.password };
+      } else {
+        var errorEmail = this.hasParamError('email');
+        params = { email: this.email, password: this.password };
+      }
+      var errorPass = this.hasParamError('password');
+
+      try {
+        if (errorPass || (this.typeLogin == 'Username' && errorUser) || (!this.typeLogin == 'Email' && errorEmail)) {
+          return;
         }
+        this.isLoading = true;
+        const response = await axiosInstance.post('/login', params);
+        localStorage.setItem('id', response.data.id);
+        localStorage.setItem('username', this.username);
+        localStorage.setItem('name', response.data.name);
+        localStorage.setItem('token', response.data.token);
+        localStorage.setItem('role', response.data.role);
+        this.isLoading = false;
+        this.$emit('logged');
+        this.$router.push('/home');
+      } catch (error) {
+        this.isLoading = false;
+        switch (error.response.status) {
+          case 401:
+            this.messagePassword = error.response.data.error;
+            break;
+          default:
+            console.log(error.response);
+            break;
+        }
+      }
+    },
+    sendCode: async function() {
+      try {
+        console.log(this.email)
+        this.isLoading = true;
+        const response = await axiosInstance.post('/users/password/recovered', { email: this.emailRecover });
+        this.codeSent = true;
+        this.timeLeft = 600;
+        this.timer = null;
+        this.startTimer();
+        this.isLoading = false;
+      } catch (error) {
+        this.isLoading = false;
+        this.messageEmailRecover = error.response.data.error;
+      }
+    },
+    recoverPassword: async function() {
+      try {
+        this.isLoading = true;
+        const response = await axiosInstance.post('/users/password/code', {
+          email: this.emailRecover,
+          code: this.codeRecover,
+          password: this.newPassword
+        });
+        this.isLoading = false;
+        this.showModal = false;
+        this.$buefy.snackbar.open({
+          message: `Password recovered successfully`,
+          duration: 5000,
+        });
+      } catch (error) {
+        this.isLoading = false;
+        if (error.response.data.error == "Invalid recovery code") {
+          this.messageCodeRecover = error.response.data.error;
+        } else if (error.response.data.error.includes("Password must be")) {
+          this.messagePasswordRecover = error.response.data.error;
+        } else {
+          this.$buefy.snackbar.open({
+            message: `${error.response.data.error}`,
+            duration: 5000,
+          });
+        }
+      }
+    },
+    startTimer() {
+      this.stopTimer()
+      this.timer = setInterval(() => {
+        if (this.timeLeft > 0) {
+          this.timeLeft--
+        } else {
+          this.stopTimer()
+        }
+      }, 1000)
+    },
+    stopTimer() {
+      if (this.timer) {
+        clearInterval(this.timer)
+        this.timer = null
       }
     },
   },
@@ -184,6 +379,14 @@ export default {
   background-color: #98A869 !important;
   color: white !important;
   min-width: 100px;
+}
+
+.custom-footer {
+  justify-content: flex-end;
+}
+
+.forgot-link {
+  text-decoration: underline;
 }
 
 @media only screen and (max-width: 900px) {
