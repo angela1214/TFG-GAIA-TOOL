@@ -1,6 +1,9 @@
 <template>
   <section id="signup">
-    <h1 class="title">Register</h1>
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; margin-bottom: 20px;">
+      <b-button :inverted=true class="button-login" type="is-primary" @click="onLogin"><span class="mdi mdi-arrow-left-bold" style="font-size: 40px;"></span></b-button>
+      <h1 class="title">Register</h1>
+    </div>
     <form class="box">
       <b-field 
         label="Username" 
@@ -144,6 +147,9 @@ export default {
     }
   },
   methods: {
+    onLogin: function() {
+      this.$router.push('/login')
+    },
     clearErrorUsername: function() {
       this.messageUsername = '';
     },
@@ -170,10 +176,8 @@ export default {
         localStorage.setItem('id', response.data.id);
         localStorage.setItem('username', this.username);
         localStorage.setItem('name', this.name);
-        localStorage.setItem('token', response.data.token);
         localStorage.setItem('role', response.data.role);
         this.$emit('registered');
-        this.$router.push('/home');
       } catch (error) {
         this.isLoading = false;
         switch (error.response.status) {
@@ -231,6 +235,13 @@ export default {
   margin-right: 10px;
 }
 
+.button-login {
+  align-self: center;
+  background-color: white !important;
+  color: #98A869 !important;
+  width: fit-content;
+  margin-left: 20px;
+}
 
 .button-custom {
   margin-top: 25px;

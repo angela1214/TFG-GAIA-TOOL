@@ -10,6 +10,8 @@ router.post('/login', userController.login);
 
 router.post('/logout', userController.logout);
 
+router.get('/users/me', userController.user_logged);
+
 router.get('/users', checkUser(), userController.get_users);
 
 router.get('/users/:id', checkUser(), userController.get_user);

@@ -6,12 +6,36 @@ const Process = require('../models/process.model.js');
 const ProcessIndicatorFactor = require('../models/process_indicator_factor.model.js');
 
 async function get_organizations(req, res) {
+
+    const page = req.query.page ? parseInt(req.query.page) : 1;
+    const perPage = req.query.perPage ? parseInt(req.query.perPage) : 10;
+    const offset = (page - 1) * perPage;
+    const sortBy = req.query.sortBy || 'id';
+    const sortOrder = req.query.sortOrder === 'desc' ? 'DESC' : 'ASC';
+
+    const allowedSortFields = ['id', 'name', 'country', 'sector'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'id';
+    
     try {
-        const organizations = await Organizations.findAll();
-        for (org of organizations) {
-            org.dataValues.factors = await get_factors_names(org.id);
-        }
-        res.status(200).json(organizations);
+        const { rows: organizations, count } = await Organizations.findAndCountAll({
+            limit: perPage,
+            offset: offset,
+            order: [[orderField, sortOrder]],
+        });
+        await Promise.all(
+            organizations.map(async (org) => {
+                org.dataValues.factors = await get_factors_names(org.id)
+            })
+        )
+        res.status(200).json({
+            data: organizations,
+            total: count,
+            currentPage: page,
+            perPage: perPage,
+            totalPages: Math.ceil(count / perPage),
+            sortBy: orderField,
+            sortOrder: sortOrder.toLocaleLowerCase(),
+        });
     } catch (error) {
         console.error('Error fetching organizations:', error);
         res.status(500).json({ error: 'Internal server error' });
@@ -61,7 +85,7 @@ async function create_organization(req, res) {
         const uniqueFactors = [...new Set(factors)];
         const factorsToInsert = uniqueFactors.map(factorName => ({
             name: factorName,
-            organizationId: newOrganization.id,
+            organization: newOrganization.id,
         }));
 
         await Factors.bulkCreate(factorsToInsert, { transaction });
@@ -112,7 +136,7 @@ async function update_organization(req, res) {
         );
 
         // Puesto que unicamente se recibe el nombre de los factores, hay que ver si alguno esta ya presente, si es nuevo o si hay que eliminarlo
-        const currentFactors = await Factors.findAll({ where: { organizationId: id }, transaction });
+        const currentFactors = await Factors.findAll({ where: { organization: id }, transaction });
         const currentFactorNames = currentFactors.map(factor => factor.name);
 
         const factorsToDelete = currentFactors.filter(factor => !factors.includes(factor.name));
@@ -128,7 +152,7 @@ async function update_organization(req, res) {
         if (factorsToInsert.length > 0) {
             const newFactors = factorsToInsert.map(name => ({
                 name,
-                organizationId: id,
+                organization: id,
             }));
             await Factors.bulkCreate(newFactors, { transaction });
         }
@@ -155,7 +179,7 @@ async function delete_organization(req, res) {
             return res.status(404).json({ error: 'Organization not found' });
         }
  
-        let factors = await Factors.findAll({ where: { organizationId: id }, attributes:['id'], transaction });
+        let factors = await Factors.findAll({ where: { organization: id }, attributes:['id'], transaction });
         factors = factors.map(f => f.id);
         if (factors.length > 0) {
             let processes = await ProcessIndicatorFactor.findAll({ where: { factor: factors }, attributes:['process'], transaction });
@@ -202,7 +226,7 @@ async function delete_organizations(req, res) {
         // Si se encuentran algunos, entonces se eliminan
         if (foundIds.length > 0) {
 
-            let factors = await Factors.findAll({ where: { organizationId: foundIds }, attributes:['id'], transaction });
+            let factors = await Factors.findAll({ where: { organization: foundIds }, attributes:['id'], transaction });
             factors = factors.map(f => f.id);
             if (factors.length > 0) {
                 let processes = await ProcessIndicatorFactor.findAll({ where: { factor: factors }, attributes:['process'], transaction });
@@ -238,7 +262,7 @@ async function get_factors_organization(req, res) {
     const { id } = req.params;
 
     try {
-        const factors = await Factors.findAll({ where: { organizationId: id } });
+        const factors = await Factors.findAll({ where: { organization: id } });
         if (!factors) {
             return res.status(404).json({ error: 'Factors not found' });
         }
@@ -251,7 +275,7 @@ async function get_factors_organization(req, res) {
 
 async function get_factors_names(id) {
     try {
-        const factors = await Factors.findAll({ where: { organizationId: id }, attributes: ['name'] });
+        const factors = await Factors.findAll({ where: { organization: id }, attributes: ['name'] });
         return factors.map(f => f.name).join(";");
     } catch (error) {
         console.error('Error fetching factors:', error);

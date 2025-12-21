@@ -31,7 +31,7 @@
           <b-menu-item
             class="custom-item"
             :active="selectedItem.label === 'Repository' ? true : false"
-            :label="isCollapsed ? '' : 'Repository'" 
+            :label="isCollapsed ? '' : 'Indicators Repository'" 
             icon="mdi mdi-finance"
             @click="selectItem({ label: 'Repository', path: '/indicators'})"
           >

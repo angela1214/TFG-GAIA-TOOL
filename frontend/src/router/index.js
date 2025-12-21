@@ -5,6 +5,8 @@ import organizationRoutes from './organizations';
 import indicatorRoutes from './indicators';
 import processesRoutes from './businessProcesses';
 import auditsRoutes from './audits';
+import reportsRoutes from './reports';
+import { isAuthenticated } from '../services/auth';
 
 Vue.use(Router);
 
@@ -16,43 +18,39 @@ const router = new Router({
         ...indicatorRoutes,
         ...processesRoutes,
         ...auditsRoutes,
+        ...reportsRoutes,
         {
-            path: '/:catchAll(.*)',
-            redirect: '/welcome'
+            path: '*',
+            meta: { is404: true }
         }
     ]
 });
 
-function isAuthenticated() {
-    const token = localStorage.getItem('token');
-    if(token != null){
-        const parts = token.split('.');
-        const payload = JSON.parse(atob(parts[1]));
-        const expiration = payload.exp;
+router.beforeEach(async (to, from, next) => {
+  const logged = await isAuthenticated();
 
-        if (!token || !expiration) {
-            return false;
-        }
+  if (logged.authenticated && ['Login', 'Welcome'].includes(to.name)) {
+    return next({ name: 'Home' });
+  }
 
-        const currentTime = Math.floor(Date.now() / 1000);
-        return currentTime < expiration;
+  if (to.matched.some(record => record.meta.is404)) {
+    if (logged.authenticated) {
+      return next({ name: 'Home' });
     } else {
-        return false;
+      return next({ name: 'Welcome' });
     }
-}
+  }
 
-router.beforeEach((to, from, next) => {
-    if (to.path === from.path) {
-        next(false); 
-    } else if (to.matched.some(record => record.meta.requiresAuth)) {
-        if (!isAuthenticated()) {
-            next({ name: 'Welcome' });
-        } else {
-            next();
-        }
+  if (!logged.authenticated && to.matched.some(record => record.meta.requiresAuth)) {
+    if (['Home'].includes(to.name)){
+      return next({ name: 'Welcome' });
     } else {
-        next();
+      return next({ name: 'Login' });
     }
+  }
+  
+  next();
 });
+
 
 export default router;

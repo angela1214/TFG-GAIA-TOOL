@@ -104,16 +104,16 @@ export default {
   },
   methods: {
     onOrganizations: function() {
-      this.$router.push("/organizations").catch((error)=>{this.manageError(error)});
+      this.$router.push("/organizations").catch(() => {});
     },
     onIndicators: function() {
-      this.$router.push("/indicators").catch((error)=>{this.manageError(error)});
+      this.$router.push("/indicators").catch(() => {});
     },
     onBusiness: function() {
-      this.$router.push("/businessprocesses").catch((error)=>{this.manageError(error)});
+      this.$router.push("/businessprocesses").catch(() => {});
     },    
     onAudits: function() {
-      this.$router.push("/audits").catch((error)=>{this.manageError(error)});
+      this.$router.push("/audits").catch(() => {});
     },
     smallScreen: function() {
       (window.innerWidth <=420) ? this.isMobile = true : this.isMobile = false;

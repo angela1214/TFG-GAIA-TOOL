@@ -248,11 +248,9 @@ export default {
         localStorage.setItem('id', response.data.id);
         localStorage.setItem('username', this.username);
         localStorage.setItem('name', response.data.name);
-        localStorage.setItem('token', response.data.token);
         localStorage.setItem('role', response.data.role);
         this.isLoading = false;
         this.$emit('logged');
-        this.$router.push('/home');
       } catch (error) {
         this.isLoading = false;
         switch (error.response.status) {

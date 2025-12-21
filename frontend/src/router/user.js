@@ -5,6 +5,10 @@ import ConfigurationView from '../views/ConfigurationView.vue';
 import ProfileView from '../views/ProfileView.vue';
 
 const userRoutes = [
+    {
+    path: '/',
+    redirect: '/home'
+    },
     { 
         path: '/welcome', 
         name: 'Welcome',
@@ -23,7 +27,8 @@ const userRoutes = [
     { 
         path: '/profile', 
         name: 'Profile',
-        component: ProfileView 
+        component: ProfileView,
+        meta: { requiresAuth: true } 
     },
     { 
         path: '/home', 

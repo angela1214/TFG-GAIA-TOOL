@@ -4,6 +4,22 @@ const jwt = require('jsonwebtoken');
 const handleValidation = require('../validators/handleValidations.js');
 const { sendRecoveryCode } = require('../services/mailer');
 
+async function user_logged(req, res) {
+    
+    const token = req.cookies?.jwt;
+
+    if (!token) {
+        return res.status(401).json({ message: 'No authorization' });
+    }
+
+    try {
+        const payload = jwt.verify(token, process.env.JWT_SECRET);
+        res.json({ id: payload.id, name: payload.name });
+    } catch (err) {
+        res.status(401).json({ message: 'Invalid token' });
+    }
+}
+
 async function register(req, res) {
 
     if (handleValidation(req, res)) return;
@@ -33,17 +49,19 @@ async function register(req, res) {
         }
         
         const token = jwt.sign(userData, process.env.JWT_SECRET, { expiresIn: '1h' });
-
+        const isDev = process.env.NODE_ENV !== 'production';
         const cookiesOptions = {
             expires: new Date(Date.now() + 60 * 60 * 1000),
-            httpOnly: true
+            httpOnly: true,
+            secure: !isDev,
+            sameSite: isDev ? 'Lax' : 'None',
+            path: '/',
         };
 
         res.cookie('jwt', token, cookiesOptions);
 
         res.status(201).json({
             message: 'User registered successfully.',
-            token: token,
             id: newUser.id,
             name: newUser.name,
             role: newUser.role
@@ -57,26 +75,21 @@ async function register(req, res) {
 async function login(req, res) {
 
     const { username, email, password } = req.body;
+
     try {
-
-        // Como no tiene la validación de cuerpo, se comprueba que se haya enviado username o email
-        if (!username && !email) {
-            return res.status(400).json({ error: 'Username or email is required.' });
-        }
-
         let user = null;
-        if (!username) {
+        if (username) {
             user = await Users.findOne({ where: { username } });
             if (!user) {
                 return res.status(401).json({ error: 'Invalid username.' });
             }
-        }
-
-        if (!email) {
+        } else if (email) {
             user = await Users.findOne({ where: { email } });
             if (!user) {
                 return res.status(401).json({ error: 'Invalid email.' });
             }
+        } else {
+            return res.status(400).json({ error: 'Username or email is required.' });
         }
         
         const isPasswordValid = await bcrypt.compare(password, user.password);
@@ -91,10 +104,12 @@ async function login(req, res) {
 
         const token = jwt.sign(userData, process.env.JWT_SECRET, { expiresIn: '1h' });
 
+        const isDev = process.env.NODE_ENV !== 'production';
         const cookiesOptions = {
             expires: new Date(Date.now() + 60 * 60 * 1000),
             httpOnly: true,
-            secure: process.env.NODE_ENV === 'production', // Ver en que afecta
+            secure: !isDev,
+            sameSite: isDev ? 'Lax' : 'None',
             path: '/',
         };
 
@@ -102,7 +117,6 @@ async function login(req, res) {
 
         res.status(200).json({
             message: 'User logged in successfully',
-            token: token,
             id: user.id,
             name: user.name,
             role: user.role
@@ -115,7 +129,13 @@ async function login(req, res) {
 
 async function logout(req, res) {
     try {
-        res.clearCookie('jwt', { path: '/' });
+        const isDev = process.env.NODE_ENV !== 'production';
+        res.clearCookie('jwt', {
+            httpOnly: true,
+            secure: !isDev,
+            sameSite: isDev ? 'Lax' : 'None',
+            path: '/',
+        });
         res.status(200).json({ message: 'User logged out successfully' });
     } catch (error) {
         console.error('Error logging out user:', error);
@@ -329,5 +349,6 @@ module.exports = {
     change_password_user,
     delete_user,
     recover_password,
-    check_recover_password
+    check_recover_password,
+    user_logged,
 };

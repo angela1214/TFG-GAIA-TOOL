@@ -5,25 +5,25 @@
     </header>
     <header class="second-header">
       <div class="header-left">
-        <img class="clickable-image" id="logo" src="./assets/images/logo.png" width="110" height="70" alt="Logo" @click="onLogo">
+        <img class="clickable-image" id="logo" src="./assets/images/logo.png" width="110" height="70" alt="Logo"
+          @click="onLogo">
       </div>
       <div class="header-right">
         <b-button v-if="!isLogged" class="button-right" @click="onLogin">
-          <b-icon  class="icon-account" icon="mdi mdi-account-circle-outline" size="is-medium"></b-icon>
+          <b-icon class="icon-account" icon="mdi mdi-account-circle-outline" size="is-medium"></b-icon>
         </b-button>
-        
         <div class="bar-right" v-else>
           <h1>
             {{ this.name }}
           </h1>
           <b-dropdown class="custom-dropdown" aria-role="list" position="is-bottom-left" :mobile-modal=false>
-              <template #trigger>
-                <b-button class="button-right">
-                  <b-icon class="icon-account" icon="mdi mdi-account-circle-outline" size="is-medium"></b-icon>
-                </b-button>
-              </template>
-              <b-dropdown-item aria-role="listitem" @click="onProfile">Profile</b-dropdown-item>
-              <b-dropdown-item aria-role="listitem" @click="logout">Logout</b-dropdown-item>
+            <template #trigger>
+              <b-button class="button-right">
+                <b-icon class="icon-account" icon="mdi mdi-account-circle-outline" size="is-medium"></b-icon>
+              </b-button>
+            </template>
+            <b-dropdown-item aria-role="listitem" @click="onProfile">Profile</b-dropdown-item>
+            <b-dropdown-item aria-role="listitem" @click="logout">Logout</b-dropdown-item>
           </b-dropdown>
         </div>
       </div>
@@ -61,12 +61,13 @@ import LoginView from './views/LoginView.vue';
 import Menu from './components/Menu.vue';
 import { NavigationFailureType, isNavigationFailure } from 'vue-router';
 import axiosInstance from '@/services/axiosInstance';
+import { isAuthenticated } from '@/services/auth';
 
 export default {
   name: 'App',
   data() {
     return {
-      tittle: "Sustainability audit tool: Technological tool for sustainability audit's management", // SUSTAINABILITY AUDIT'S MANAGEMENT",
+      tittle: "Sustainability audit tool: Technological tool for sustainability audit's management",
       isLogged: false,
       isMobile: false,
       username: null,
@@ -82,149 +83,111 @@ export default {
     Menu,
   },
   watch: {
-    // Observamos la propiedad $route
-    '$route'() {
-      this.isLogged = this.isAuthenticated();
-      if(!this.isLogged){
-        this.removeLocalStorage();
-      }
+    '$route.path': async function(newPath) {
+      this.isLogged = await isAuthenticated().then(auth => auth.authenticated);
     }
   },
   methods: {
-    removeLocalStorage: function() {
-      this.name = null;
-      this.username = null;
-      this.id = null;
-      this.role = null;
-      localStorage.removeItem("id");
-      localStorage.removeItem("name");
-      localStorage.removeItem("username");
-      localStorage.removeItem("token");
-      localStorage.removeItem("role");   
-    },
-    mobileScreen: function() {
-      return window.innerWidth <= 420;
-    },
-    smallScreen: function() {
-      // Change tittle
-      if(window.innerWidth <= 1072){
-        this.tittle = "SUSTAINABILITY AUDIT TOOL";
-      } else {
-        this.tittle = "Sustainability audit tool: Technological tool for sustainability audit's management";
-      }
-      this.isMobile = this.mobileScreen();
-    },
-    manageError(error){
-      if (isNavigationFailure(error, NavigationFailureType.redirected)) {
-        // Tratar mejor con un login o algo asi
-        console.log("redirecciona")
-        window.location.reload();
-      }
-      if (isNavigationFailure(error, NavigationFailureType.duplicated)) {
-        // show a small notification to the user
-        console.log("duplicao")
-      }
-      if (isNavigationFailure(error, NavigationFailureType.cancelled)) {
-        // show a small notification to the user
-        console.log("cancelao")
-      }
-    },
-    onLogo: function() {
-      if(this.isLogged){
-        this.onHome();
-      } else {
-        this.onWelcome();
-      }
-    },
-    onWelcome: function() {
-      this.$router.push("/welcome").catch((error)=>{this.manageError(error)});
-    },
-    onHome: function() {
-      this.$router.push("/home").catch((error)=>{this.manageError(error)});
-    },
-    onLogin: function() {
-      this.$router.push("/login").catch((error)=>{this.manageError(error)});
-    },
-    onRegister: function() {
-      this.$router.push("/signup").catch((error)=>{this.manageError(error)});
-    },
-    onProfile: function() {
-      this.$router.push("/profile").catch((error)=>{this.manageError(error)});
-    },
-    logout: async function() {
-      const response = await axiosInstance.post(`/logout`);
-      if (response.status == 200){
-        this.$router.push("/welcome").catch((error)=>{this.manageError(error)});
-        this.isLogged = false;
-        localStorage.removeItem("id");
-        localStorage.removeItem("name");
-        localStorage.removeItem("username");
-        localStorage.removeItem("token");
-        localStorage.removeItem("role");  
-      }    
-    },
-    afterLogin: function() {
-      this.isLogged = true;
+    loadUserData() {
       this.name = localStorage.getItem("name");
       this.username = localStorage.getItem("username");
       this.id = localStorage.getItem("id");
       this.role = localStorage.getItem("role");
     },
-    isAuthenticated: function() {
-      var token = localStorage.getItem("token");
-      if(token != null){
-        const parts = token.split('.');
-        const payload = JSON.parse(atob(parts[1]));
-        const expiration = payload.exp;
-
-        if (!token || !expiration) {
-            return false;
-        }
-
-        const currentTime = Math.floor(Date.now() / 1000);
-        return currentTime < expiration;
+    clearUserData() {
+      ['id', 'name', 'username', 'role'].forEach(k => localStorage.removeItem(k));
+      this.name = this.username = this.id = this.role = null;
+    },
+    updateScreenProperties() {
+      this.isMobile = window.innerWidth <= 420;
+      this.tittle = window.innerWidth <= 1072
+        ? "SUSTAINABILITY AUDIT TOOL"
+        : "Sustainability audit tool: Technological tool for sustainability audit's management";
+    },
+    navigateTo(path) {
+      this.$router.push(path).catch(error => this.manageError(error));
+    },
+    manageError(error) {
+      if (isNavigationFailure(error, NavigationFailureType.redirected)) {
+        console.log("Redirection handled");
+      } else if (isNavigationFailure(error, NavigationFailureType.duplicated)) {
+        console.log("Navigation duplicated");
+      } else if (isNavigationFailure(error, NavigationFailureType.cancelled)) {
+        console.log("Navigation cancelled");
       } else {
-          return false;
+        console.error("Unexpected navigation error:", error);
       }
+    },
+    onLogo() { 
+      this.isLogged ? this.onHome() : this.onWelcome(); 
+    },
+    onWelcome() { 
+      this.navigateTo("/welcome"); 
+    },
+    onHome() { 
+      this.navigateTo("/home"); 
+    },
+    onLogin() { 
+      this.navigateTo("/login"); 
+    },
+    onRegister() { 
+      this.navigateTo("/signup"); 
+    },
+    onProfile() { 
+      this.navigateTo("/profile"); 
+    },
+    async logout() {
+      try{
+        const response = await axiosInstance.post(`/logout`);
+        if (response.status === 200) {
+          this.clearUserData();
+          this.isLogged = false;
+          this.navigateTo("/welcome");
+        }
+      } catch (error) {
+        console.log(error.message);
+      }
+    },
+    afterLogin() {
+      this.isLogged = true;
+      this.loadUserData();
+      this.$router.push('/home').catch(() => {})
     }
   },
-  mounted() {
-    window.addEventListener('resize', this.smallScreen);
-    this.smallScreen();
-    this.isLogged = this.isAuthenticated();
-    if(!this.isLogged){
-      this.removeLocalStorage();
+  mounted: async function () {
+    window.addEventListener('resize', this.updateScreenProperties);
+    this.updateScreenProperties();
+    const auth = await isAuthenticated();
+    this.isLogged = auth.authenticated;
+    if (this.isLogged) {
+      this.loadUserData();
     } else {
-      this.name = localStorage.getItem("name");
-      this.username = localStorage.getItem("username");
-      this.id = localStorage.getItem("id");
-      this.role = localStorage.getItem("role");
+      this.clearUserData();
     }
   },
   beforeDestroy() {
-    window.removeEventListener('resize', this.smallScreen);
+    window.removeEventListener('resize', this.updateScreenProperties);
   },
 };
-
 </script>
 
 <style>
-
 #app {
   min-height: 100vh;
   display: flex;
-  flex-direction: column; 
+  flex-direction: column;
 }
 
 .page {
   flex-grow: 1;
   display: flex;
-  flex-direction: column; 
+  flex-direction: column;
 }
+
 .page-rows {
   flex-grow: 1;
   display: flex;
-  flex-direction: row; 
+  flex-direction: row;
 }
 
 .content {
@@ -235,7 +198,7 @@ export default {
 }
 
 .footer {
-  background-color: #98A869 !important; 
+  background-color: #98A869 !important;
   color: white !important;
   text-align: center;
   font-size: 20px;
@@ -287,7 +250,7 @@ export default {
 }
 
 .custom-dropdown:click {
-    display: block !important;
+  display: block !important;
 }
 
 .dropdown-item {
@@ -301,6 +264,7 @@ export default {
 .bar-right {
   display: flex;
   flex-direction: row !important;
+
   h1 {
     align-self: center;
     margin-right: 25px;
@@ -334,9 +298,11 @@ export default {
   .custom-title {
     text-align: center;
   }
+
   .button-right {
     margin-right: 20px !important;
   }
+
   .second-header {
     border-bottom: none;
   }
@@ -346,5 +312,4 @@ export default {
   color: #ffffff;
   text-decoration: underline;
 }
-
 </style>

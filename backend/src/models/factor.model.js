@@ -17,7 +17,7 @@ Factor.init(
             type: DataTypes.STRING(100),
             allowNull: false,
         },
-        organizationId: {
+        organization: {
             type: DataTypes.SMALLINT.UNSIGNED,
             allowNull: false,
             references: {

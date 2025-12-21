@@ -1,61 +1,85 @@
 <template>
   <section class="custom-section">
-    <div style="display: flex; justify-content: space-between;">
-      <h1 class="title"> Organizations Management </h1>
-      <div v-if="userRole=='admin' || userRole=='chief auditor'" class="buttons">
-          <b-button class="mdi mdi-plus add-button" @click="isModalActive = true; action = 'add'"/>
-          <b-dropdown aria-role="list" position="is-bottom-left">
-                <template #trigger>
-                  <b-button>
-                    <b-icon class="mdi mdi-dots-horizontal" size="is-medium"></b-icon>
-                  </b-button>
-                </template>
-                <b-dropdown-item aria-role="listitem" @click="removeSelectedOrganizations">Remove selected</b-dropdown-item>
-            </b-dropdown>
-      </div>
-    </div>
+    <Header
+      title="Organizations Management"
+      :perPage="perPage"
+      :showAdd="isAdmin"
+      :showBulkActions="isAdmin"
+      @update:perPage="perPage = $event"
+      @add="openAddModal"
+      @bulk-remove="removeSelectedOrganizations"
+    />
+
+    <Table
+      :data="organizations"
+      :columns="columns"
+      :actions="rowActions"
+      :checkable="isAdmin"
+      :selected.sync="organizationsSelected"
+      @show="getOrganizationForShow"
+      @edit="getOrganizationForEdit"
+      @remove="removeOrganization"
+    />
+
+    <Pagination
+      class="custom-pagination"
+      :total="total"
+      :perPage="perPage"
+      :currentPage="currentPage"
+      @change="onPageChange"
+    />
+
     <b-modal
       v-model="isModalActive"
       close-button-aria-label="Close"
       :can-cancel="['escape','x']"
     >
       <header class="modal-card-head">
-        <p v-if="action == 'show'" class="modal-card-title">Organization</p>
-        <p v-else class="modal-card-title">{{action == 'edit' ? 'Edit': 'New'}} organization</p>
+        <p class="modal-card-title">
+          {{ action === 'show' ? 'Organization' : (action === 'edit' ? 'Edit' : 'New') + ' organization' }}
+        </p>
       </header>
-      <section v-if="action == 'show'" class="modal-card-body" >            
-        <b-field label="Name">
-          {{ name }}
-        </b-field>
 
-        <b-field label="Description">
-          {{ description }}
-        </b-field>
-        <b-field label="Country">
-          {{ country }}
-        </b-field>
-        <b-field label="Sector">
-          {{ sector }}
-        </b-field>
-        <b-field 
-          label="Number of employees" 
-        >
-          {{ rangeEmployees }}
-        </b-field>
-        <b-field
-          label="Website">
-          {{ website }}
-        </b-field>
-        <b-field label="Organization's Strategic Goals">
-          <ul>
-            <li v-for="(tag, index) in goals">{{ index+1 }}. {{ tag }}{{ tag.endsWith('.')? '': '.' }}</li>
-          </ul>
-        </b-field>
-        <b-field label="Critical Success Factors">
-          <ul>
-            <li v-for="(tag, index) in factors">{{ index+1 }}. {{ tag }}{{ tag.endsWith('.')? '': '.' }}</li>
-          </ul>
-        </b-field>
+      <section v-if="action === 'show'" class="modal-card-body">
+        <div class="org-meta-grid">
+          <b-field label="Name">
+            <p class="field-value">{{ name }}</p>
+          </b-field>
+          <b-field v-if="description" label="Description">
+            <p class="field-value">{{ description }}</p>
+          </b-field>
+          <b-field label="Country">
+            <p class="field-value">{{ country }}</p>
+          </b-field>
+          <b-field label="Sector">
+            <p class="field-value">{{ sector }}</p>
+          </b-field>
+          <b-field v-if="rangeEmployees" label="Number of employees">
+            <p class="field-value">{{ rangeEmployees }}</p>
+          </b-field>
+          <b-field label="Website">
+            <a :href="`https://${website}`" target="_blank" class="field-link">{{ website }}</a>
+          </b-field>
+        </div>
+
+        <!-- Listas de objetivos y factores -->
+        <div class="org-lists">
+          <b-field label="Organization's Strategic Goals">
+            <ol class="field-list">
+              <li v-for="(goal, i) in goals" :key="i">
+                {{ goal.endsWith('.') ? goal : goal + '.' }}
+              </li>
+            </ol>
+          </b-field>
+
+          <b-field label="Critical Success Factors">
+            <ol class="field-list">
+              <li v-for="(factor, i) in factors" :key="i">
+                {{ factor.endsWith('.') ? factor : factor + '.' }}
+              </li>
+            </ol>
+          </b-field>
+        </div>
       </section>
       <section v-else class="modal-card-body" >            
         <form>
@@ -176,7 +200,6 @@
             </b-input>
           </b-field>
           <div>
-            <!-- CAMBIAR ESTRUCTURA DE label, DIV(BTAG), DIV(BINPUT) POR DIV(BFIELD(BTAG, BINPUT))-->
             <label for="osGoals" style="font-weight: 700;">Organization's Strategic Goals</label>
             <div class="tags" style="display: block; margin-top: 0.5em;">
               <b-tag 
@@ -205,7 +228,6 @@
               <b-button class="button-plus" icon-right="plus" @click="clickAddGoal"/>
             </div>
           </div>
-          <!-- CAMBIAR ESTRUCTURA DE label, DIV(BTAG), DIV(BINPUT) POR DIV(BFIELD(BTAG, BINPUT))-->
           <div>
             <label for="csFactor" style="font-weight: 700;">Critical Success Factors</label>
             <div class="tags" style="display: block; margin-top: 0.5em;">
@@ -252,99 +274,34 @@
           @click="addOrganization" />
       </footer>
     </b-modal>
-    <div class="container">
-      <b-table
-        class="custom-table"
-        :data="organizations"
-        hover
-        striped
-        checkable
-        :sticky-header="true"
-        :checked-rows.sync="organizationsSelected"
-        checkbox-position='left'
-        checkbox-type='is-primary'
-        >
-        <b-table-column field="id" label="ID" numeric sortable sticky headerClass='is-sticky-header' v-slot="props">
-          O{{ props.row.id }}
-        </b-table-column>
-        <b-table-column field="name" label="Name" sortable sticky
-          headerClass='is-sticky-name-column is-sticky-header'
-          cellClass='is-sticky-name-column'
-          v-slot="props">
-          {{ props.row.name }}
-        </b-table-column>
-        <b-table-column 
-          field="country" label="Country" sortable sticky 
-          headerClass='is-sticky-country-column is-sticky-header'
-          cellClass='is-sticky-country-column'
-          v-slot="props">
-          {{ props.row.country }}
-        </b-table-column>
-        <b-table-column field="sector" label="Sector" sortable sticky headerClass='is-sticky-header' v-slot="props">
-          {{ props.row.sector }}
-        </b-table-column>
-        <b-table-column 
-          field="rangeEmployees" label="Employees" sortable sticky 
-          headerClass='is-sticky-employees-column is-sticky-header'
-          cellClass='is-sticky-employees-column'
-          v-slot="props"
-        >
-          {{ props.row.rangeEmployees }}
-        </b-table-column>
-        <b-table-column 
-          field="description" label="Description" sticky 
-          headerClass='is-sticky-description-column is-sticky-header'
-          cellClass='is-sticky-description-column'
-          v-slot="props"
-        >
-          {{ props.row.description }}
-        </b-table-column>
-        <b-table-column field="website" label="Website" sticky 
-          headerClass='is-sticky-website-column is-sticky-header'
-          cellClass='is-sticky-website-column' 
-          v-slot="props">
-          {{ props.row.website }}
-        </b-table-column>
-        <b-table-column 
-          field="goals" label="Strategic Goals" sortable sticky 
-          headerClass='is-sticky-last-column is-sticky-header'
-          cellClass='is-sticky-last-column'
-          v-slot="props"
-        >
-          {{ props.row.goals }}
-        </b-table-column>
-        <b-table-column 
-          field="factors" label="Critical Success Factors" sortable sticky 
-          headerClass='is-sticky-last-column is-sticky-header'
-          cellClass='is-sticky-last-column'
-          v-slot="props"
-        >
-          {{ props.row.factors }}
-        </b-table-column>
-        <b-table-column field="actions" label="Actions" headerClass='is-sticky-header'v-slot="props" width="145">
-          <b-button class="mdi mdi-eye" type="is-dark" inverted @click="getOrganizationForShow(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
-          <b-button v-if="userRole=='admin' || userRole=='chief auditor'" class="mdi mdi-pencil" type="is-dark" inverted @click="getOrganizationForEdit(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
-          <b-button v-if="userRole=='admin' || userRole=='chief auditor'" class="mdi mdi-delete" type="is-dark" inverted @click="removeOrganization(props.row)" style="margin-right: 5px; height: 30px; width: 30px;"/>
-        </b-table-column>
-    </b-table>
-    </div>
   </section>
 </template>
 
 <script>
+import Header from '@/components/Header.vue';
+import Table from '@/components/Table.vue';
+import Pagination from '@/components/Pagination.vue';
 import axiosInstance from '@/services/axiosInstance';
 import countriesData from '@/assets/countries.json';
 
 export default {
   name: 'Organizations',
+  components: {
+    Header,
+    Table,
+    Pagination
+  },
   data() {
     return {
-      organizations: [],
-      userId: null,
-      userRole: null,
+      userRole: localStorage.getItem('role'),
+
       isModalActive: false,
-      
+      action: null,
+
+      organizations: [],
+      organizationsSelected: [],
       idOrganization: null,
+
       name: null,
       description: null,
       country: null,
@@ -353,24 +310,37 @@ export default {
       website: null,
       goals: [],
       factors: [],
-      
-      isLoading: false,
-      countries: countriesData.countries,
-      popularCountries: ["Spain", "Cuba", "United Kingdom", "United States of America"],
-      sectors: ["Agriculture", "ICT company", "Manufacturing", "Educational", "Health service", "Service", "Transport"],
-      rangesEmployees: ["0", "From 1 to 9", "From 10 to 49", "From 50 to 249", "From 250 to 999", "+ 1000"],
       osGoals: null,
       csFactor: null,
-      organizationsSelected: [],
-      action: null,
-
       messageName: '',
       messageCountry: '',
       messageSector: '',
       messageWebsite: '',
       messageGoals: '',
       messageFactors: '',
-    }
+
+      isLoading: false,
+      countries: countriesData.countries,
+      popularCountries: ["Spain", "Cuba", "United Kingdom", "United States of America"],
+      sectors: ["Agriculture", "ICT company", "Manufacturing", "Educational", "Health service", "Service", "Transport"],
+      rangesEmployees: ["0", "From 1 to 9", "From 10 to 49", "From 50 to 249", "From 250 to 999", "+ 1000"],
+
+      total: 1,
+      page: 1,
+      perPage: 5,
+      currentPage: 1,
+      sortField: "id",
+      sortOrder: "asc",
+
+      columns: [
+        { field: 'id', label: 'ID', sortable: true, render: row => `O${row.id}` },
+        { field: 'name', label: 'Name', sortable: true },
+        { field: 'country', label: 'Country', sortable: true },
+        { field: 'sector', label: 'Sector', sortable: true },
+        { field: 'rangeEmployees', label: 'Employees' },
+        { field: 'website', label: 'Website' }
+      ]
+    };
   },
   watch: {
     isModalActive() {
@@ -395,14 +365,31 @@ export default {
         this.organizationsSelected = [];
         this.idOrganization= null;
       }
+    },
+    perPage: async function() {
+      await this.getOrganizations();
+    },
+  },
+  computed: {
+    isAdmin() {
+      return this.userRole === 'admin' || this.userRole === 'chief auditor';
+    },
+    rowActions() {
+      return [
+        { icon: 'mdi mdi-eye', event: 'show' },
+        { icon: 'mdi mdi-pencil', event: 'edit', if: () => this.isAdmin },
+        { icon: 'mdi mdi-delete', event: 'remove', if: () => this.isAdmin }
+      ]
     }
   },
-  mounted()  {
-    this.userId = localStorage.getItem('id');
-    this.userRole = localStorage.getItem('role');
-    this.getOrganizations();
+  mounted: async function() {
+    await this.getOrganizations();
   },
   methods: {
+    openAddModal() {
+      this.action = 'add';
+      this.isModalActive = true;
+    },
     getOrganization: async function(id) {
       try {
           const response = await axiosInstance.get(`/organizations/${id}`);
@@ -423,11 +410,11 @@ export default {
     },
     getOrganizationForShow: async function(row) {
       this.action = 'show';
-      this.getOrganization(row.id);
+      await this.getOrganization(row.id);
     },
     getOrganizationForEdit: async function(row) {
       this.action = 'edit';
-      this.getOrganization(row.id);
+      await this.getOrganization(row.id);
     },
     removeSelectedOrganizations: async function() {
       try {
@@ -442,7 +429,7 @@ export default {
               data: {ids: this.organizationsSelected.map(org => org.id)}
             });
             if (response.status == 200){
-              this.getOrganizations();
+              await this.getOrganizations();
             }
             this.organizationsSelected = [];
           }
@@ -466,7 +453,7 @@ export default {
           onConfirm: async () => {
             const response = await axiosInstance.delete(`/organizations/${row.id}`);
             if (response.status == 200){
-              this.getOrganizations();
+              await this.getOrganizations();
             }
           }
         });
@@ -484,31 +471,53 @@ export default {
       else 
         this.factors.splice(index, 1);
     },
+    onPageChange: async function(page) {
+      this.page = page;
+      await this.getOrganizations();
+    },
+    onSort: async function(field, order) {
+      this.sortField = field;
+      this.sortOrder = order;
+      await this.getOrganizations();
+    },
     getOrganizations: async function() {
       try {
-        const response = await axiosInstance.get(`/organizations`);
+        const response = await axiosInstance.get(`/organizations`, {
+          params: {
+            page: this.page,
+            perPage: this.perPage,
+            sortBy: this.sortField,
+            sortOrder: this.sortOrder,
+          }
+        });
+        this.currentPage = response.data.currentPage;
+        this.total = response.data.total;
         this.organizations = [];
-        response.data.forEach(organization => {
-          organization.goals = organization.goals.split(";");
-          organization.factors = organization.factors.split(";");
-          var stringGoals = '';
-          organization.goals.forEach((goal, index) =>{
-              var punto = goal.endsWith('.') ? '': '. ';
-              stringGoals += (index+1) + '. ' + goal + punto;
-          })
-          organization.goals = stringGoals;
-          var stringFactors = '';
-          organization.factors.forEach((factor, index) =>{
-            var punto = factor.endsWith('.') ? '': '. ';
-            stringFactors += (index+1) + '. ' + factor + punto;
-          })
-          organization.factors = stringFactors;
-          this.organizations.push(organization);
+        // response.data.data.forEach(organization => {
+        //   organization.goals = organization.goals.split(";");
+        //   organization.factors = organization.factors.split(";");
+        //   var stringGoals = '';
+        //   organization.goals.forEach((goal, index) =>{
+        //       var punto = goal.endsWith('.') ? '': '. ';
+        //       stringGoals += (index+1) + '. ' + goal + punto;
+        //   })
+        //   organization.goals = stringGoals;
+        //   var stringFactors = '';
+        //   organization.factors.forEach((factor, index) =>{
+        //     var punto = factor.endsWith('.') ? '': '. ';
+        //     stringFactors += (index+1) + '. ' + factor + punto;
+        //   })
+        //   organization.factors = stringFactors;
+        //   this.organizations.push(organization);
+        // });
+        this.organizations = response.data.data.map(org => {
+          org.goals = org.goals.split(";").map(g => g.trim());
+          org.factors = org.factors.split(";").map(f => f.trim());
+          return org;
         });
       } catch (error) {
         console.log(error);
       }
-      
     },
     clickAddGoal: function()  {
       if (this.osGoals != null && this.osGoals != ''){
@@ -536,7 +545,7 @@ export default {
             goals: this.goals,
             factors: this.factors,
           });
-          this.getOrganizations();
+          await this.getOrganizations();
           this.isLoading = false;
           this.isModalActive = false;
       } catch (error) {
@@ -559,7 +568,7 @@ export default {
         });
         this.isLoading = false;
         this.isModalActive = false;
-        this.getOrganizations();
+        await this.getOrganizations();
       } catch(error){
         this.isLoading = false;
         this.handleErrors(error);
@@ -597,84 +606,26 @@ export default {
           break;
       }
     }
-  },
+  }
 }
-
 </script>
 
-<style scoped lang="scss">
-
-
-
+<style scoped>
 .custom-section {
-  flex: 1;
-  padding: 0 50px;
+  padding: 40px;
   display: flex;
   flex-direction: column;
-  width: calc(100% - 100px);
-  box-sizing: border-box;
 }
 
-.title{
-  margin-top: 30px;  
-  align-self: flex-start;
-  flex-direction: row;
-  margin-bottom: 10px;
+.custom-pagination {
+  display:flex; 
+  justify-content: flex-end; 
+  align-items: end; 
+  margin-bottom: 30px;
 }
 
-.container{
-  flex: 1;
-  display: flex; 
-  grid-template-columns: auto;
-  margin: 0 0;
-  max-width: 100% !important;
-}
 
-.add-button{
-  background-color: #98A869 !important;
-  color: white !important;
-  margin-bottom: 20px;
-  width: 40px;
-}
 
-.box {
-  min-width: 600px !important;
-  background: white; 
-  /* #f5f6f0; */
-}
-
-.custom-table {
-  flex: 1;
-}
-
-.custom-table td {
-  word-wrap: break-word;
-  white-space: normal;
-  overflow: hidden;
-  max-width: 250px;
-  text-overflow: ellipsis;
-}
-
-.custom-table th {
-  word-wrap: break-word;
-  white-space: normal;
-  overflow: hidden;
-  max-width: 250px;
-}
-
-.button-plus {
-  padding-left: 17px;
-  padding-right: 17px;
-}
-
-ul {
-  padding-left: 0; 
-  list-style-type: none;
-}
-
-.custom-footer {
-  justify-content: flex-end;
-}
 
 .tags {
   margin-bottom: 0em !important;
@@ -697,10 +648,9 @@ ul {
   white-space: normal;
 }
 
-
-.buttons {
-  display: flex;
-  justify-content: flex-end;
+.button-plus {
+  padding-left: 17px;
+  padding-right: 17px;
 }
 
 ul {
@@ -709,77 +659,40 @@ ul {
   margin-top: 0px !important;
 }
 
-
-</style>
-
-<style lang="scss">
-
-.fields.has-addons{
-  display: block !important;
+.custom-footer {
+  justify-content: flex-end;
 }
 
-.select {
-  display: grid !important;
+.org-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1em;
+  margin-bottom: 1.5em;
 }
 
-.tag:not(body){
-  display: inline-table !important;
+.org-lists {
+  margin-top: 1em;
 }
 
-.tag:not(body).is-delete {
-  min-width: 32px !important;
+.field-value {
+  font-weight: 500;
+  color: #2c3e50;
+  margin-top: 0.25em;
 }
 
-.b-table .table td.is-sticky {
-  background: none !important;
+.field-link {
+  color: #3498db;
+  text-decoration: underline;
 }
 
-.is-sticky-header {
-    //background: #f5f6f0 !important; // #d6dcc3
+.field-list {
+  padding-left: 1.25em;
+  margin-top: 0.25em;
+  line-height: 1.5;
 }
 
-.is-sticky-employees-column {
-    max-width: 150px !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.is-sticky-name-column {
-    max-width: 200px !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.is-sticky-description-column {
-    //word-wrap: break-word;
-    white-space: nowrap;
-    overflow: hidden;
-    max-width: 100px;
-    text-overflow: ellipsis;
-}
-
-.is-sticky-website-column {
-    max-width: 100px !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.is-sticky-country-column {
-    max-width: 100px !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.is-sticky-last-column {
-    //word-wrap: break-word; // Si se quita aparece una unica linea y puntos suspensivos
-    white-space: nowrap;
-    overflow: hidden;
-    max-width: 200px !important;
-    text-overflow: ellipsis;
+.modal-card-body b-field {
+  margin-bottom: 0.5em;
 }
 
 </style>
