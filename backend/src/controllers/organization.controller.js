@@ -8,7 +8,7 @@ const ProcessIndicatorFactor = require('../models/process_indicator_factor.model
 async function get_organizations(req, res) {
 
     const page = req.query.page ? parseInt(req.query.page) : 1;
-    const perPage = req.query.perPage ? parseInt(req.query.perPage) : 10;
+    const perPage = req.query.perPage ? parseInt(req.query.perPage) : 5;
     const offset = (page - 1) * perPage;
     const sortBy = req.query.sortBy || 'id';
     const sortOrder = req.query.sortOrder === 'desc' ? 'DESC' : 'ASC';

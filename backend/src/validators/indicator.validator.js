@@ -27,10 +27,6 @@ const indicatorsValidator = [
 
   body('frequency')
     .notEmpty().withMessage('Frequency is required.'),
-
-  body('level')
-    .optional()
-    .isLength({ min: 0, max: 100 }).withMessage('Level must be between 1 and 100 characters if provided.'),
 ];
 
 module.exports = indicatorsValidator;

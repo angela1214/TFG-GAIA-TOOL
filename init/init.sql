@@ -38,9 +38,9 @@ CREATE TABLE `indicators` (
   `name` varchar(200) NOT NULL,
   `dimension` varchar(100) NOT NULL,
   `formula` varchar(400) NOT NULL,
-  `goal` ENUM('minimize', 'maximize') NOT NULL,
+  `goal` ENUM('Minimize', 'Maximize') NOT NULL,
   `measure` varchar(80) NOT NULL,
-  `frequency` ENUM('daily', 'weekly', 'monthly', 'quarterly', 'annual') NOT NULL,
+  `frequency` ENUM('Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annual') NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE(`name`)
 );
@@ -49,7 +49,7 @@ CREATE TABLE `indicators` (
 CREATE TABLE `processes` (
   `id` SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` varchar(70) NOT NULL,
-  `type` ENUM('strategic', 'key', 'support') NOT NULL,
+  `type` ENUM('Strategic', 'Key', 'Support') NOT NULL,
   `description` varchar(200) DEFAULT NULL,
   `responsible` SMALLINT UNSIGNED NOT NULL,
   CONSTRAINT fk_responsible FOREIGN KEY (`responsible`) REFERENCES users(`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -63,8 +63,8 @@ CREATE TABLE `audits` (
     `name` VARCHAR(100) NOT NULL,
     `init_date` DATE NOT NULL,
     `end_date` DATE NOT NULL,
-    `frequency` ENUM('daily', 'weekly', 'monthly', 'quarterly', 'annual') NOT NULL,
-    `state` ENUM('pending', 'evaluated', 'closed') NOT NULL DEFAULT 'pending',
+    `frequency` ENUM('Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annual') NOT NULL,
+    `state` ENUM('Pending', 'Evaluated', 'Closed') NOT NULL DEFAULT 'pending',
     `description` VARCHAR(200) DEFAULT NULL,
     `coefficient` DECIMAL(10,2) DEFAULT NULL,
     `auditor` SMALLINT UNSIGNED NOT NULL,

@@ -4,9 +4,32 @@ const handleValidation = require('../validators/handleValidations.js');
 const ProcessIndicatorFactor = require('../models/process_indicator_factor.model.js');
 
 async function get_indicators(req, res) {
+
+    const page = req.query.page ? parseInt(req.query.page) : 1;
+    const perPage = req.query.perPage ? parseInt(req.query.perPage) : 5;
+    const offset = (page - 1) * perPage;
+    const sortBy = req.query.sortBy || 'id';
+    const sortOrder = req.query.sortOrder === 'desc' ? 'DESC' : 'ASC';
+
+    const allowedSortFields = ['id', 'name', 'dimension', 'goal','measure','frequency'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'id';
+    
     try {
-        const indicators = await Indicators.findAll();
-        res.status(200).json(indicators);
+        const { rows: indicators, count } = await Indicators.findAndCountAll({
+            limit: perPage,
+            offset: offset,
+            order: [[orderField, sortOrder]],
+        });
+        res.status(200).json({
+            data: indicators,
+            total: count,
+            currentPage: page,
+            perPage: perPage,
+            totalPages: Math.ceil(count / perPage),
+            sortBy: orderField,
+            sortOrder: sortOrder.toLocaleLowerCase(),
+        });
+
     } catch (error) {
         console.error('Error fetching indicators:', error);
         res.status(500).json({ error: 'Internal server error' });
@@ -28,9 +51,10 @@ async function get_indicator(req, res) {
 }
 
 async function create_indicator(req, res) {
+    
     if (handleValidation(req, res)) return;
 
-    const { name, dimension, formula, goal, measure, frequency, level } = req.body;
+    const { name, dimension, formula, goal, measure, frequency } = req.body;
 
     try {
         const existingInd = await Indicators.findOne({ where: { name } });
@@ -41,7 +65,7 @@ async function create_indicator(req, res) {
         }
 
         const newIndicator = await Indicators.create(
-            { name, dimension, formula, goal, measure, frequency, level }
+            { name, dimension, formula, goal, measure, frequency }
         );
 
         res.status(201).json({
@@ -60,7 +84,7 @@ async function update_indicator(req, res) {
     if (handleValidation(req, res)) return;
 
     const { id } = req.params;
-    const { name, dimension, formula, goal, measure, frequency, level } = req.body;
+    const { name, dimension, formula, goal, measure, frequency } = req.body;
 
     try {
         const indicator = await Indicators.findOne({ where: { id } });
@@ -69,7 +93,7 @@ async function update_indicator(req, res) {
         }
 
         await Indicators.update(
-            { name, dimension, formula, goal, measure, frequency, level },
+            { name, dimension, formula, goal, measure, frequency },
             { where: { id } }
         );
 

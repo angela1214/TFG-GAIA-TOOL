@@ -19,19 +19,31 @@
       </b-select>
 
       <b-button
-        v-if="showAdd"
+        v-if="showActions"
         class="mdi mdi-plus add-button"
         @click="$emit('add')"
       />
 
-      <b-dropdown v-if="showBulkActions" aria-role="list" position="is-bottom-left">
+      <b-dropdown v-if="showActions" aria-role="list" position="is-bottom-left">
         <template #trigger>
           <b-button>
             <b-icon class="mdi mdi-dots-horizontal" />
           </b-button>
         </template>
-        <b-dropdown-item @click="$emit('bulk-remove')">
+        <b-dropdown-item v-if="showRemove" @click="$emit('bulk-remove')">
           Remove selected
+        </b-dropdown-item>
+        <b-dropdown-item v-if="showImport" @click="$emit('import-csv')">
+          Import indicators from CSV
+        </b-dropdown-item>
+        <b-dropdown-item v-if="showImport" @click="$emit('import-excel')">
+          Import indicators from Excel
+        </b-dropdown-item>
+        <b-dropdown-item v-if="showExport" @click="$emit('export-csv')">
+          Export indicators to CSV
+        </b-dropdown-item>
+        <b-dropdown-item v-if="showExport" @click="$emit('export-excel')">
+          Export indicators to Excel
         </b-dropdown-item>
       </b-dropdown>
     </div>
@@ -46,10 +58,12 @@ export default {
     perPage: Number,
     perPageOptions: {
       type: Array,
-      default: () => [5, 10, 15, 20]
+      default: () => [5, 10, 25, 50, 100]
     },
-    showAdd: Boolean,
-    showBulkActions: Boolean
+    showActions: Boolean,
+    showRemove: Boolean,
+    showImport: Boolean,
+    showExport: Boolean,
   },
   data() {
     return {

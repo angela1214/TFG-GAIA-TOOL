@@ -1,7 +1,7 @@
 const { DataTypes, Model } = require('sequelize');
 const sequelize = require('../config/sequelize.js');
 
-class Indicator extends Model {}
+class Indicator extends Model { }
 
 Indicator.init(
   {
@@ -21,11 +21,11 @@ Indicator.init(
       allowNull: false,
     },
     formula: {
-      type: DataTypes.STRING(300),
+      type: DataTypes.STRING(400),
       allowNull: false,
     },
     goal: {
-      type: DataTypes.STRING(50),
+      type: DataTypes.ENUM('Minimize', 'Maximize'),
       allowNull: false,
     },
     measure: {
@@ -33,12 +33,8 @@ Indicator.init(
       allowNull: false,
     },
     frequency: {
-      type: DataTypes.STRING(50),
+      type: DataTypes.ENUM('Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annual'),
       allowNull: false,
-    },
-    level: {
-      type: DataTypes.STRING(100),
-      allowNull: true,
     },
   },
   {
