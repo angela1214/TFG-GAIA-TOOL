@@ -4,41 +4,53 @@ const Audit = require('./audit.model.js');
 const Process = require('./process.model.js');
 const Indicator = require('./indicator.model.js');
 
-class AuditProcessMatrix extends Model { }
+class CalculatedElementMatrixSaaty extends Model { }
 
-AuditProcessMatrix.init(
+CalculatedElementMatrixSaaty.init(
     {
-        audit_id: {
+        audit: {
             type: DataTypes.SMALLINT.UNSIGNED,
             allowNull: false,
+            primaryKey: true,
             references: {
                 model: Audit,
                 key: 'id'
-            }
+            },
+            onDelete: 'CASCADE',
+            onUpdate: 'CASCADE',
         },
-        process_id: {
+        process: {
             type: DataTypes.SMALLINT.UNSIGNED,
             allowNull: false,
+            primaryKey: true,
             references: {
                 model: Process,
                 key: 'id'
-            }
+            },
+            onDelete: 'NO ACTION',
+            onUpdate: 'CASCADE',
         },
-        indicator1_id: {
+        column_ind: {
             type: DataTypes.SMALLINT.UNSIGNED,
             allowNull: false,
+            primaryKey: true,
             references: {
                 model: Indicator,
                 key: 'id'
-            }
+            },
+            onDelete: 'NO ACTION',
+            onUpdate: 'CASCADE',
         },
-        indicator2_id: {
+        row_ind: {
             type: DataTypes.SMALLINT.UNSIGNED,
             allowNull: false,
+            primaryKey: true,
             references: {
                 model: Indicator,
                 key: 'id'
-            }
+            },
+            onDelete: 'NO ACTION',
+            onUpdate: 'CASCADE',
         },
         element: {
             type: DataTypes.DECIMAL(10, 3),
@@ -47,21 +59,11 @@ AuditProcessMatrix.init(
     },
     {
         sequelize,
-        modelName: 'AuditProcessMatrix',
-        tableName: 'audit_process_matrix',
+        modelName: 'CalculatedElementMatrixSaaty',
+        tableName: 'calculated_element_matrix_saaty',
         timestamps: false,
         underscored: true,
-        indexes: [
-            {
-                unique: true,
-                fields: ['audit_id', 'process_id', 'indicator1_id', 'indicator2_id']
-            }
-        ],
-        primaryKey: false,
     }
 );
 
-AuditProcessMatrix.removeAttribute('id');
-AuditProcessMatrix.primaryKeyAttributes = ['audit_id', 'process_id', 'indicator1_id', 'indicator2_id'];
-
-module.exports = AuditProcessMatrix;
+module.exports = CalculatedElementMatrixSaaty;

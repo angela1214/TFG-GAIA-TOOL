@@ -1,5 +1,6 @@
 const { DataTypes, Model } = require('sequelize');
 const sequelize = require('../config/sequelize.js');
+const User = require('./user.model.js');
 
 class Process extends Model { }
 
@@ -14,22 +15,25 @@ Process.init(
         name: {
             type: DataTypes.STRING(70),
             allowNull: false,
+            unique: true,
         },
         description: {
             type: DataTypes.STRING(200),
             allowNull: true,
         },
         type: {
-            type: DataTypes.STRING(50),
+            type: DataTypes.ENUM('Strategic', 'Key', 'Support'),
             allowNull: false,
-        },
-        map: {
-            type: DataTypes.BLOB,
-            allowNull: true,
         },
         responsible: {
-            type: DataTypes.STRING(50),
+            type: DataTypes.SMALLINT.UNSIGNED,
             allowNull: false,
+            references: {
+                model: User,
+                key: 'id',
+            },
+            onDelete: 'RESTRICT',
+            onUpdate: 'CASCADE',
         },
     },
     {

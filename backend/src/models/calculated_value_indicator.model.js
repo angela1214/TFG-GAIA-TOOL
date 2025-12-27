@@ -4,33 +4,42 @@ const Audit = require('./audit.model.js');
 const Process = require('./process.model.js');
 const Indicator = require('./indicator.model.js');
 
-class AuditProcessIndicator extends Model { }
+class CalculatedValuesIndicator extends Model { }
 
-AuditProcessIndicator.init(
+CalculatedValuesIndicator.init(
     {
-        audit_id: {
+        audit: {
             type: DataTypes.SMALLINT.UNSIGNED,
             allowNull: false,
+            primaryKey: true,
             references: {
                 model: Audit,
                 key: 'id'
-            }
+            },
+            onUpdate: 'CASCADE',
+            onDelete: 'CASCADE',
         },
-        process_id: {
+        process: {
             type: DataTypes.SMALLINT.UNSIGNED,
             allowNull: false,
+            primaryKey: true,
             references: {
                 model: Process,
                 key: 'id'
-            }
+            },
+            onUpdate: 'CASCADE',
+            onDelete: 'NO ACTION',
         },
-        indicator_id: {
+        indicator: {
             type: DataTypes.SMALLINT.UNSIGNED,
             allowNull: false,
+            primaryKey: true,
             references: {
                 model: Indicator,
                 key: 'id'
-            }
+            },
+            onUpdate: 'CASCADE',
+            onDelete: 'NO ACTION',
         },
         real_value: {
             type: DataTypes.DECIMAL(10, 2),
@@ -51,21 +60,11 @@ AuditProcessIndicator.init(
     },
     {
         sequelize,
-        modelName: 'AuditProcessIndicator',
-        tableName: 'audit_process_indicator',
+        modelName: 'CalculatedValuesIndicator',
+        tableName: 'calculated_values_indicator',
         timestamps: false,
         underscored: true,
-        indexes: [
-            {
-                unique: true,
-                fields: ['audit_id', 'process_id', 'indicator_id']
-            }
-        ],
-        primaryKey: false,
     }
 );
 
-AuditProcessIndicator.removeAttribute('id');
-AuditProcessIndicator.primaryKeyAttributes = ['audit_id', 'process_id', 'indicator_id'];
-
-module.exports = AuditProcessIndicator;
+module.exports = CalculatedValuesIndicator;

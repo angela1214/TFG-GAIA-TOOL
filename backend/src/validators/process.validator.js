@@ -12,12 +12,9 @@ const processesValidator = [
     body('description')
     .optional(),
 
-    body('map')
-    .optional(),
-
     body('responsible')
     .notEmpty().withMessage('Responsible is required.')
-    .isLength({ min: 3, max: 50 }).withMessage('Responsible name must be at least 3 characters.'),
+    .isInt({ min: 1 }).withMessage('Responsible must be a positive integer.'),
 
 ];
 

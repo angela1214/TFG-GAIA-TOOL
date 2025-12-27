@@ -3,48 +3,44 @@ const sequelize = require('../config/sequelize.js');
 const Audit = require('./audit.model.js');
 const Process = require('./process.model.js');
 
-class AuditProcess extends Model { }
+class CalculatedValuesProcess extends Model { }
 
-AuditProcess.init(
+CalculatedValuesProcess.init(
   {
-    audit_id: {
+    audit: {
       type: DataTypes.SMALLINT.UNSIGNED,
       allowNull: false,
+      primaryKey: true,
       references: {
         model: Audit,
         key: 'id'
-      }
+      },
+      onUpdate: 'CASCADE',
+      onDelete: 'CASCADE',
     },
-    process_id: {
+    process: {
       type: DataTypes.SMALLINT.UNSIGNED,
       allowNull: false,
+      primaryKey: true,
       references: {
-        model: Process,
-        key: 'id'
-      }
+          model: Process,
+          key: 'id'
+      },
+      onUpdate: 'CASCADE',
+      onDelete: 'NO ACTION',
     },
-    index: {
+    sustainability_index: {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: true
     },
   },
   {
     sequelize,
-    modelName: 'AuditProcess',
-    tableName: 'audit_process',
+    modelName: 'CalculatedValuesProcess',
+    tableName: 'calculated_values_process',
     timestamps: false,
     underscored: true,
-    indexes: [
-      {
-        unique: true,
-        fields: ['audit_id', 'process_id']
-      }
-    ],
-    primaryKey: false,
   }
 );
 
-AuditProcess.removeAttribute('id');
-AuditProcess.primaryKeyAttributes = ['audit_id', 'process_id'];
-
-module.exports = AuditProcess;
+module.exports = CalculatedValuesProcess;

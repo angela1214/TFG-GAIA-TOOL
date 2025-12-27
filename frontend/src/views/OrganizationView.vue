@@ -1,7 +1,7 @@
 <template>
   <section class="custom-section">
     <Header
-      title="Organizations Management"
+      title="Organizations"
       :perPage="perPage"
       :showActions="isAdmin"
       :showRemove="true"
@@ -475,11 +475,6 @@ export default {
     },
     onPageChange: async function(page) {
       this.page = page;
-      await this.getOrganizations();
-    },
-    onSort: async function(field, order) {
-      this.sortField = field;
-      this.sortOrder = order;
       await this.getOrganizations();
     },
     getOrganizations: async function() {

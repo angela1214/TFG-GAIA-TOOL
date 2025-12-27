@@ -121,7 +121,7 @@ async function delete_indicator(req, res) {
 
         if (indicators.length > 0) {
             return res.status(400).json({
-                error: 'Cannot delete indicator because it is associated with one or more processes',
+                error: 'Can not delete indicator because it is associated with one or more processes',
             });
         }
 
@@ -164,7 +164,7 @@ async function delete_indicators(req, res) {
 
         if (foundIdsFiltered.length === 0) {
             return res.status(400).json({
-                error: 'Cannot delete indicators because they are associated with one or more processes',
+                error: 'Can not delete indicators because they are associated with one or more processes',
             });
         }
 

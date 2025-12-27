@@ -1,19 +1,55 @@
 const Processes = require('../models/process.model.js');
-const Indicators = require('../models/indicator.model.js');
+const Users = require('../models/user.model.js');
 const Factors = require('../models/factor.model.js');
 const Organizations = require('../models/organization.model.js');
+const Indicators = require('../models/indicator.model.js');
+const AuditProcess = require('../models/calculated_value_process.model.js');
 const ProcessIndicatorFactor = require('../models/process_indicator_factor.model.js');
 
 const sequelize = require('../config/sequelize.js');
 const handleValidation = require('../validators/handleValidations.js');
 
 async function get_processes(req, res) {
+
+    const page = req.query.page ? parseInt(req.query.page) : 1;
+    const perPage = req.query.perPage ? parseInt(req.query.perPage) : 5;
+    const offset = (page - 1) * perPage;
+    const sortBy = req.query.sortBy || 'id';
+    const sortOrder = req.query.sortOrder === 'desc' ? 'DESC' : 'ASC';
+
+    const allowedSortFields = ['id', 'name', 'type', 'responsible'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'id';
+
     try {
-        const processes = await Processes.findAll();
-        for (proc of processes) {
-            proc.dataValues.indicators = await get_indicators_and_factors_by_process(proc.id);
-        }
-        res.status(200).json(processes);
+        const { rows: processes, count } = await Processes.findAndCountAll({
+            limit: perPage,
+            offset: offset,
+            order: [[orderField, sortOrder]],
+        });
+
+        await Promise.all(
+            processes.map(async (proc) => {
+                // Indicators
+                const indicators = await get_indicators_and_factors_by_process(proc.id);
+                proc.dataValues.indicators = indicators;
+                // Organization
+                const organizationId = indicators[0].dataValues.factor.organization;
+                const org = await Organizations.findOne({ where: { id: organizationId }});
+                proc.dataValues.organization = org ? {"name": org.name, "id": org.id} : null;
+                // Responsible
+                const user = await Users.findOne({ where: { id: proc.responsible }});
+                proc.dataValues.responsible = user ? user.name : null;
+            })
+        )
+        res.status(200).json({
+            data: processes,
+            total: count,
+            currentPage: page,
+            perPage: perPage,
+            totalPages: Math.ceil(count / perPage),
+            sortBy: orderField,
+            sortOrder: sortOrder.toLocaleLowerCase(),
+        });
     } catch (error) {
         console.error('Error fetching processes:', error);
         res.status(500).json({ error: 'Internal server error' });
@@ -29,7 +65,16 @@ async function get_process(req, res) {
         if (!process) {
             return res.status(404).json({ error: 'Process not found' });
         }
-        process.dataValues.indicators = await get_indicators_and_factors_by_process(id);
+        // Indicators
+        const indicators =  await get_indicators_and_factors_by_process(id);
+        process.dataValues.indicators = indicators;
+        // Organization
+        const organizationId = indicators[0].dataValues.factor.organization;
+        const org = await Organizations.findOne({ where: { id: organizationId }});
+        process.dataValues.organization = org ? {"name": org.name, "id": org.id} : null;
+        // Responsible
+        const user = await Users.findOne({ where: { id: process.responsible }});
+        process.dataValues.responsible = user ? user.name : null;
         res.status(200).json(process);
     } catch (error) {
         console.error('Error fetching process:', error);
@@ -40,17 +85,13 @@ async function get_process(req, res) {
 async function create_process(req, res) {
 
     if (handleValidation(req, res)) return;
+    const { name, description, type, responsible, indicators } = req.body;
 
-    const { name, description, type, map, responsible, indicators } = req.body;
-
-    if (indicators.length < 3) {
+    if (!Array.isArray(indicators) || indicators.length < 3) {
         return res.status(400).json({
-            errors: { indicators: 'At least 3 indicators are required to create a process.' },
+            errors: { indicators: 'At least 3 indicators are required.' },
         });
     }
-
-    const factId = indicators[0].factor;
-    const orgId = await Factors.findOne({ where: { id: factId }, attributes: ['organizationId'] });
 
     for (const indicator of indicators) {
         if (!indicator.id || !indicator.factor) {
@@ -58,40 +99,56 @@ async function create_process(req, res) {
                 errors: { indicators: 'Each indicator must have an id and a factorId.' },
             });
         }
-        const orgIdForEachFactor = await Factors.findOne({ where: { id: indicator.factor }, attributes: ['organizationId'] });
+    }
 
-        if (orgId.organizationId !== orgIdForEachFactor.organizationId) {
-            return res.status(400).json({
-                errors: { indicators: 'All factors must belong to the same organization.' },
-            });
-        }
+    const factorIds = [...new Set(indicators.map(i => i.factor))];
+
+    // Validar factores y organización en una sola query
+    const factors = await Factors.findAll({ where: { id: factorIds }, attributes: ['id', 'organization']});
+
+    if (factors.length !== factorIds.length) {
+        return res.status(400).json({
+            errors: { indicators: 'One or more factors do not exist.' }
+        });
+    }
+
+    const organizationId = factors[0].organization;
+    if (!factors.every(f => f.organization === organizationId)) {
+        return res.status(400).json({
+            errors: { indicators: 'All factors must belong to the same organization.' },
+        });
     }
 
     const transaction = await sequelize.transaction();
 
     try {
-        const existingProcess = await Processes.findOne({ where: { name } });
+
+        const existingProcess = await Processes.findOne({ where: { name }, transaction });
         if (existingProcess) {
+            await transaction.rollback();
             return res.status(406).json({
                 message: 'Process already exists',
             });
         }
 
+        // Crear proceso
         const newProcess = await Processes.create(
-            { name, description, type, map, responsible },
+            { name, description, type, responsible },
             { transaction }
         );
 
-        for (const indicator of indicators) {
-            await ProcessIndicatorFactor.create(
-                {
-                    process: newProcess.id,
-                    indicator: indicator.id,
-                    factor: indicator.factor,
-                },
-                { transaction }
-            );
-        }
+        // Construir relaciones process-indicator-factor
+        const relations = indicators.map(i => ({
+            process: newProcess.id,
+            indicator: i.id,
+            factor: i.factor
+        }));
+
+        // Inserción masiva tolerante a duplicados
+        await ProcessIndicatorFactor.bulkCreate(relations, {
+            transaction,
+            ignoreDuplicates: true
+        });
 
         await transaction.commit();
 
@@ -111,60 +168,75 @@ async function update_process(req, res) {
     if (handleValidation(req, res)) return;
 
     const { id } = req.params;
-    const { name, description, type, map, responsible, indicators } = req.body;
+    const { name, description, type, responsible, indicators } = req.body;
 
-    if (indicators.length < 3) {
+    if (!Array.isArray(indicators) || indicators.length < 3) {
         return res.status(400).json({
             errors: { indicators: 'At least 3 indicators are required to update a process.' },
         });
     }
 
-    const factId = indicators[0].factor;
-    const orgId = await Factors.findOne({ where: { id: factId }, attributes: ['organizationId'] });
-
     for (const indicator of indicators) {
         if (!indicator.id || !indicator.factor) {
             return res.status(400).json({
                 errors: { indicators: 'Each indicator must have an id and a factorId.' },
-            });
+            })
         }
-        const orgIdForEachFactor = await Factors.findOne({ where: { id: indicator.factor }, attributes: ['organizationId'] });
+    }
 
-        if (orgId.organizationId !== orgIdForEachFactor.organizationId) {
-            return res.status(400).json({
-                errors: { indicators: 'All factors must belong to the same organization.' },
-            });
-        }
+    // Obtener factores únicos
+    const factorIds = [...new Set(indicators.map(i => i.factor))];
+
+    // Validar factores y organización en una sola query
+    const factors = await Factors.findAll({ where: { id: factorIds }, attributes: ['id', 'organization']})
+
+    if (factors.length !== factorIds.length) {
+        return res.status(400).json({
+            errors: { indicators: 'One or more factors do not exist.' }
+        });
+    }
+
+    const organizationId = factors[0].organization;
+    if (!factors.every(f => f.organization === organizationId)) {
+        return res.status(400).json({
+            errors: { indicators: 'All factors must belong to the same organization.' },
+        });
     }
 
     const transaction = await sequelize.transaction();
 
     try {
-        const existingProcess = await Processes.findOne({ where: { id } });
+        const existingProcess = await Processes.findOne({ where: { id }, transaction})
         if (!existingProcess) {
+            await transaction.rollback();
             return res.status(404).json({ error: 'Process not found' });
         }
 
         existingProcess.name = name;
         existingProcess.description = description;
         existingProcess.type = type;
-        existingProcess.map = map;
         existingProcess.responsible = responsible;
 
         await existingProcess.save({ transaction });
 
-        await ProcessIndicatorFactor.destroy({ where: { process: id }, transaction });
+        // Eliminar relaciones existentes
+        await ProcessIndicatorFactor.destroy({
+            where: { process: id },
+            transaction
+        });
 
-        for (const indicator of indicators) {
-            await ProcessIndicatorFactor.create(
-                {
-                    process: id,
-                    indicator: indicator.id,
-                    factor: indicator.factor,
-                },
-                { transaction }
-            );
-        }
+        // Construir nuevas relaciones
+        const relations = indicators.map(i => ({
+            process: id,
+            indicator: i.id,
+            factor: i.factor
+        }));
+
+        // Inserción masiva, ignorando duplicados si existieran
+        await ProcessIndicatorFactor.bulkCreate(relations, {
+            transaction,
+            ignoreDuplicates: true
+        });
 
         await transaction.commit();
 
@@ -191,8 +263,8 @@ async function delete_process(req, res) {
         }
 
         const processInAudits = await AuditProcess.findOne({ where: { process: id }, transaction });
-        if (processInAudits.length > 0) {
-            return res.status(400).json({ error: 'Cannot delete process because it is associated with one or more audits' });
+        if (processInAudits != null && processInAudits.length > 0) {
+            return res.status(400).json({ error: 'Can not delete process because it is associated with one or more audits' });
         }
 
         await ProcessIndicatorFactor.destroy({ where: { process: id }, transaction });
@@ -230,12 +302,15 @@ async function delete_processes(req, res) {
         }
 
         const rowWithProcesses = await AuditProcess.findAll({ where: { process: foundIds }, transaction });
-        const notPossibleToDeleteIds = rowWithProcesses.map(row => row.process);
+        var notPossibleToDeleteIds = [];
+        if (rowWithProcesses != null && rowWithProcesses.length > 0) {
+            notPossibleToDeleteIds = rowWithProcesses.map(row => row.process);
+        }
         const foundIdsFiltered = foundIds.filter(id => !notPossibleToDeleteIds.includes(id));
 
         if (foundIdsFiltered.length === 0) {
             return res.status(400).json({
-                error: 'Cannot delete processes because they are associated with one or more audits',
+                error: 'Can not delete processes because they are associated with one or more audits',
             });
         }
 
@@ -255,14 +330,14 @@ async function delete_processes(req, res) {
                 notPossibleToDelete: notPossibleToDeleteIds,
             });
         } else {
-            res.status(200).json({message: 'Processes deleted successfully',});
+            res.status(200).json({ message: 'Processes deleted successfully', });
         }
 
     } catch (error) {
         await transaction.rollback();
         console.error('Error deleting processes:', error);
         res.status(500).json({ error: 'Internal server error' });
-    }    
+    }
 
 }
 
@@ -277,9 +352,9 @@ async function get_organization_from_process(req, res) {
             return res.status(404).json({ error: 'Process not found' });
         }
 
-        const rowF = await Factors.findOne({ where: { id: row.factor }, attributes: ['organizationId'] });
+        const rowF = await Factors.findOne({ where: { id: row.factor }, attributes: ['organization'] });
 
-        const organization = await Organizations.findOne({ where: { id: rowF.organizationId } });
+        const organization = await Organizations.findOne({ where: { id: rowF.organization } });
         if (!organization) {
             return res.status(404).json({ error: 'Organization not found' });
         }
@@ -318,7 +393,7 @@ async function get_indicators_and_factors_by_process(processId) {
             const factor = await Factors.findOne({ where: { id: row.factor } });
             if (indicator && factor) {
                 const ind = indicator;
-                ind.dataValues.factor = factor;
+                ind.dataValues.factor = factor.dataValues;
                 indicators.push(ind);
             }
         }
