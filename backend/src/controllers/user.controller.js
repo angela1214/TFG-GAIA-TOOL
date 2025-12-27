@@ -2,7 +2,7 @@ const Users = require('../models/user.model.js');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const handleValidation = require('../validators/handleValidations.js');
-const { sendRecoveryCode } = require('../services/mailer');
+const EmailService = require('../services/mailer');
 
 async function user_logged(req, res) {
     
@@ -290,7 +290,7 @@ async function recover_password(req, res) {
     await user.update({ recovery_code: code, code_expiry: expiry });
 
     // Send email
-    const success = await sendRecoveryCode(email, code);
+    const success = await EmailService.sendRecoveryCode(email, code);
 
     if (success) {
         res.json({ message: "Recovery code sent to your email" });

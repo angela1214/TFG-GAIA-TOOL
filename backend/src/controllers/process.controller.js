@@ -5,7 +5,7 @@ const Organizations = require('../models/organization.model.js');
 const Indicators = require('../models/indicator.model.js');
 const AuditProcess = require('../models/calculated_value_process.model.js');
 const ProcessIndicatorFactor = require('../models/process_indicator_factor.model.js');
-
+const EmailService = require('../services/mailer');
 const sequelize = require('../config/sequelize.js');
 const handleValidation = require('../validators/handleValidations.js');
 
@@ -151,11 +151,19 @@ async function create_process(req, res) {
         });
 
         await transaction.commit();
-
+        
         res.status(201).json({
             id: newProcess.id,
             message: 'Process created successfully',
         });
+
+        try {
+            const user = req.user;
+            await EmailService.sendAssignmentNotification(user.email, name, description, type);
+        } catch (emailError) {
+            console.error('Error sending email:', emailError);
+        }
+
     } catch (error) {
         await transaction.rollback();
         console.error('Error creating process:', error);
