@@ -78,12 +78,16 @@ export default {
   },
   methods: {
     getRowClass(row) {
-      if (row.state === 'Evaluated') {
-        return 'row-evaluated';
-      } else if (row.state === 'Pending') {
-        return 'row-pending';
-      } else if (row.state === 'Closed') {
-        return 'row-closed';
+      if (this.$route.name === 'Audits'){
+        if (row.state === 'Evaluated') {
+          return 'row-evaluated';
+        } else if (row.state === 'Pending') {
+          return 'row-pending';
+        } else if (row.state === 'Closed') {
+          return 'row-closed';
+        } else if (row.state === 'Not evaluated') {
+          return 'row-not-evaluated';
+        }
       }
       return '';
     }
@@ -102,6 +106,10 @@ export default {
 
 .row-closed {
   background-color: #d7fdce !important;
+}
+
+.row-not-evaluated {
+  background-color: #f9daae !important;
 }
 
 .b-table td,

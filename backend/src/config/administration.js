@@ -65,7 +65,11 @@ async function createAdminUser() {
       if (dataAuditsFinished.length > 0) {
         await Promise.all(
           dataAuditsFinished.map( async (audit) => {
-            await Audits.update({ state: 'Closed' }, { where: { id: audit.id } });
+            if (audit.state === 'Evaluated') {
+              await Audits.update({ state: 'Closed' }, { where: { id: audit.id } });
+            } else {
+              await Audits.update({ state: 'Not evaluated' }, { where: { id: audit.id } });
+            }
             const auditor = await User.findOne({ where: { id: audit.auditor } });
             const manager = await User.findOne({ where: { id: audit.manager } });
             await EmailService.sendAuditFinalizationAvertisement(manager.email, audit.id, audit.name);

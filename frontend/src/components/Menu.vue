@@ -128,6 +128,10 @@ export default {
         this.selectedItem = { label: 'Settings', path: '/settings' };
       } else if (path == '/profile'){
         this.selectedItem = { label: 'Profile', path: '/profile' };
+      } else if (path == '/reports'){
+        this.selectedItem = { label: 'Reports', path: '/reports' };
+      } else if (path == '/statistics'){
+        this.selectedItem = { label: 'Statistics', path: '/statistics' };
       }
     },
     selectItem(item) {

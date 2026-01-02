@@ -51,9 +51,10 @@ app.use("/api/v2", routesProcess);
 app.use("/api/v2", routesAudit);
 
 admin.createAdminUser();
+admin.checkAudits();
 
-cron.schedule('0 7 * * *', () => {
-  console.log('Running daily audit check at 7:00 AM');
+cron.schedule('0 0 * * *', () => {
+  console.log('Running daily audit check at 00:00');
   admin.checkAudits();
 });
 

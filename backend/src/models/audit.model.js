@@ -36,7 +36,7 @@ Audit.init(
       allowNull: false,
     },
     state: {
-      type: DataTypes.ENUM('Not started', 'Pending', 'Evaluated', 'Closed'),
+      type: DataTypes.ENUM('Not started', 'Pending', 'Evaluated', 'Closed', 'Not evaluated'),
       allowNull: false,
       defaultValue: 'Not started',
     },

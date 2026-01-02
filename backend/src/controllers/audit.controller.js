@@ -1,4 +1,4 @@
-
+const { Op } = require('sequelize'); // Asegúrate de importarlo arriba
 const sequelize = require('../config/sequelize.js');
 const handleValidation = require('../validators/handleValidations.js');
 const Audits = require('../models/audit.model.js');
@@ -21,9 +21,17 @@ async function get_audits(req, res) {
     const allowedSortFields = ['id', 'name', 'init_date', 'end_date', 'frequency', 'state'];
     const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'id';
     
+    const statesFilter = req.query.states ? req.query.states.split(',') : null;
+
     try {
 
+        const where = {};
+
+        if (statesFilter && statesFilter.length > 0) {
+            where.state = { [Op.or]: statesFilter };
+        }
         const { rows: audits, count } = await Audits.findAndCountAll({
+            where,
             limit: perPage,
             offset: offset,
             order: [[orderField, sortOrder]],
@@ -97,9 +105,12 @@ async function get_pending_audits(req, res) {
     
     try {
         const user = req.user;
-
+        const today = new Date();
         const { rows: audits, count } = await Audits.findAndCountAll({
-            where: { auditor: user.id},
+            where: { 
+                auditor: user.id,
+                end_date: { [Op.gt]: today }
+            },
             limit: perPage,
             offset: offset,
             order: [[orderField, sortOrder]],
@@ -123,25 +134,71 @@ async function get_pending_audits(req, res) {
 }
 
 async function get_audit(req, res) {
-
     const { id } = req.params;
 
     try {
-
         const audit = await Audits.findOne({ where: { id } });
         if (!audit) {
             return res.status(404).json({ error: 'Audit not found' });
         }
 
-        let processes = await AuditProcess.findAll({ where: { audit: id }, attributes: ['process'] });
-        processes = processes.map(proc => proc.process);
-        audit.dataValues.processes = processes;
+        let processes = await AuditProcess.findAll({ where: { audit: id }, attributes: ['process', 'sustainability_index'] });
+        audit.dataValues.processes = processes.map(p => p.process);
+        
+        const state = audit.state;
 
-        return res.status(200).json(audit);
+        let results = {};
+
+        if (state !== 'Evaluated' && state !== 'Closed') {
+            return res.status(200).json({
+                audit,
+                results
+            });
+        }
+
+        results = {
+            coefficient: audit.coefficient,
+            processes: []
+        };
+
+        for (const proc of processes) {
+
+            const indicators = await AuditProcessIndicator.findAll({
+                where: {
+                    audit: id,
+                    process: proc.process
+                }
+            });
+
+            const matrix = await AuditProcessMatrix.findAll({
+                where: {
+                    audit: id,
+                    process: proc.process
+                }
+            });
+
+            results.processes.push({
+            process: proc.process,
+            sustainability_index: Number(proc.sustainability_index),
+            indicators: indicators.map(i => ({
+                id: i.indicator,
+                real_value: Number(i.real_value),
+                ideal_value: Number(i.ideal_value),
+                normalized_value: Number(i.normalized_value),
+                weight: Number(i.weight)
+            })),
+            matrix
+            });
+        }
+
+        return res.status(200).json({
+            audit,
+            results
+        });
 
     } catch (error) {
         console.error('Error fetching audit:', error);
-        res.status(500).json({ error: 'Internal server error' });
+        return res.status(500).json({ error: 'Internal server error' });
     }
 }
 

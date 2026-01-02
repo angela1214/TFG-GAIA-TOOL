@@ -66,7 +66,7 @@ CREATE TABLE `audits` (
     `init_date` DATE NOT NULL,
     `end_date` DATE NOT NULL,
     `frequency` ENUM('Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annual') NOT NULL,
-    `state` ENUM('Not started', 'Pending', 'Evaluated', 'Closed') NOT NULL DEFAULT 'Not started',
+    `state` ENUM('Not started', 'Pending', 'Evaluated', 'Closed', 'Not evaluated') NOT NULL DEFAULT 'Not started',
     `description` VARCHAR(200) DEFAULT NULL,
     `coefficient` DECIMAL(10,2) DEFAULT NULL,
     `auditor` SMALLINT UNSIGNED NOT NULL,

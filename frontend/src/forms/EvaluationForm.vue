@@ -182,7 +182,7 @@
               {{ props.row.name }}
             </b-table-column>
             <b-table-column field="Process sustainability index" label="Process sustainability index" v-slot="props">
-              {{ props.row.index.toFixed(2) }}
+              {{ props.row.index !== undefined ? props.row.index.toFixed(2) : '-' }}
             </b-table-column>
           </b-table>
           <h3>Sustainability coefficient of the organization: {{ this.coefficient }}</h3>
@@ -294,10 +294,18 @@ export default {
       try {
         this.isLoading = true;
         const response = await axiosInstance.get(`/audits/${id}`);
-        this.name = response.data.name;
-        this.organization = response.data.organization;
+        const audit = response.data.audit;
+        const results = response.data.results;
+        this.name = audit.name;
+        this.organization = audit.organization;
         this.organizationName = this.organizations.find(org => org.id === this.organization)?.name || '';
-        await this.getIndicatorsProcess(response.data.processes);
+        await this.getIndicatorsProcess(audit.processes);
+
+        if (results) {
+          this.fillEvaluatedData(results);
+          this.activeStep = 2;
+          this.finished = true;
+        }
         this.isDataActive = true;
         this.isLoading = false;
       }catch(error) {
@@ -324,6 +332,56 @@ export default {
 
       return '';
     },
+    fillEvaluatedData(results) {
+      this.coefficient = parseFloat(results.coefficient).toFixed(2);
+      this.results = [];
+
+      results.processes.forEach(procResult => {
+        const process = this.processesAudit.find(
+          p => p.id === procResult.process
+        );
+
+        if (!process) return;
+
+        procResult.indicators.forEach(indResult => {
+          const indicator = process.indicators.find(
+            i => i.id === indResult.id
+          );
+
+          if (indicator) {
+            indicator.real_value = Number(indResult.real_value);
+            indicator.ideal_value = Number(indResult.ideal_value);
+            indicator.normalized_value = Number(indResult.normalized_value);
+            indicator.weight = Number(indResult.weight);
+          }
+        });
+
+        const size = process.indicators.length;
+        const matrix = Array.from({ length: size }, () =>
+          Array.from({ length: size }, () => '')
+        );
+
+        procResult.matrix.forEach(el => {
+          const row = process.indicators.findIndex(i => i.id === el.column_ind);
+          const col = process.indicators.findIndex(i => i.id === el.row_ind);
+
+          if (row !== -1 && col !== -1) {
+            const value = Number(el.element);
+            matrix[row][col] = isNaN(value) ? '' : value.toFixed(2);
+          }
+        });
+
+        this.$set(this.matricesSatty, process.name, matrix);
+
+        this.results.push({
+          id: process.id,
+          name: process.name,
+          index: procResult.sustainability_index,
+          indicators: process.indicators
+        });
+      });
+    },
+
     convertToFloat: function(value) {
       let string = (typeof value == 'string');
       if (string && !/[a-zA-Z]/.test(value) && ((value.split('.').length - 1) <= 1) && ((value.split(',').length - 1) <= 1)){

@@ -471,12 +471,13 @@ export default {
       try {
         this.isLoading = true;
         const response = await axiosInstance.get(`/audits/${id}`);
-        this.name = response.data.name;
-        this.description = response.data.description;
-        this.auditor = response.data.auditor;
-        this.manager = response.data.manager;
-        this.init_date = new Date(response.data.init_date);
-        this.end_date = new Date(response.data.end_date);
+        const audit = response.data.audit;
+        this.name = audit.name;
+        this.description = audit.description;
+        this.auditor = audit.auditor;
+        this.manager = audit.manager;
+        this.init_date = new Date(audit.init_date);
+        this.end_date = new Date(audit.end_date);
         if (this.action != 'show' && (this.init_date < new Date())){
             this.$buefy.dialog.alert({
                 title: "Error",
@@ -489,9 +490,9 @@ export default {
             this.closeModal();
             return;
         }
-        this.frequency = response.data.frequency;
-        this.organization = response.data.organization;
-        const proc = response.data.processes;
+        this.frequency = audit.frequency;
+        this.organization = audit.organization;
+        const proc = audit.processes;
         for (const p of proc) {
             const foundProcess = this.processes.find(it => it.id == p);
             if (foundProcess) {
@@ -512,8 +513,8 @@ export default {
             Organization: this.organizations.find(org => org.id == this.organization)?.name || this.organization,
             Auditor: this.allUsers.find(user => user.id == this.auditor)?.name || this.auditor,
             Manager: this.allUsers.find(user => user.id == this.manager)?.name || this.manager,
-            'Init date': response.data.init_date,
-            'End date': response.data.end_date,
+            'Init date': audit.init_date,
+            'End date': audit.end_date,
             Frequency: this.frequency,
             State: this.state,
           };
