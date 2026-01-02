@@ -30,14 +30,14 @@
       </div>
     </div>
     <div class="grid-item">
-      <div class="custome-card">
+      <div class="custome-card" @click="onReports">
         <img class="img-card" id="img-organisation" src="../assets/images/reportes.png" width="50" height="50">
         <h1 class="title-card">AUDITS REPORTS MANAGEMENT</h1>
         <p class="description-card">Managing sustainability audit reports to know the mains issues related to assessment of sustainability indicators in the business processes.</p>
       </div>
     </div>
     <div class="grid-item">
-      <div class="custome-card">
+      <div class="custome-card" @click="onStatistics">
         <img class="img-card" id="img-organisation" src="../assets/images/estadisticas.png" width="50" height="50">
         <h1 class="title-card" style="margin-top: 10px;">STATISTICS MANAGEMENT</h1>
         <p class="description-card">Managing statistics to analyse the trends about the sustainability economic, social, individual, enviromental and technical in the organisations.</p>
@@ -114,6 +114,12 @@ export default {
     },    
     onAudits: function() {
       this.$router.push("/audits").catch(() => {});
+    },
+    onReports: function() {
+      this.$router.push("/reports").catch(() => {});
+    },
+    onStatistics: function() {
+      this.$router.push("/statistics").catch(() => {});
     },
     smallScreen: function() {
       (window.innerWidth <=420) ? this.isMobile = true : this.isMobile = false;

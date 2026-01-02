@@ -1,0 +1,633 @@
+<template>
+  <b-modal
+    v-model="isModalActive"
+    close-button-aria-label="Close"
+    :can-cancel="[]"
+
+  >
+    <header class="modal-card-head">
+        <p class="modal-card-title">
+          {{ action === 'show' ? 'Audit' : (action === 'edit' ? 'Edit' : 'New') + ' audit' }}
+        </p>
+      </header>
+
+      <ShowForm
+        :action="action" 
+        :fields="filteredAuditFields"
+      >
+        <template #default>
+          <b-field label="Strategic Processes">
+            <ol class="field-list">
+              <li v-for="(proc, i) in selectedStrProc" :key="i">
+                {{ proc.endsWith('.') ? proc : proc + '.' }}
+              </li>
+            </ol>
+          </b-field>
+          <b-field label="Key Processes">
+            <ol class="field-list">
+              <li v-for="(proc, i) in selectedKeyProc" :key="i">
+                {{ proc.endsWith('.') ? proc : proc + '.' }}
+              </li>
+            </ol>
+          </b-field>
+          <b-field label="Support Processes">
+            <ol class="field-list">
+              <li v-for="(proc, i) in selectedSuppProc" :key="i">
+                {{ proc.endsWith('.') ? proc : proc + '.' }}
+              </li>
+            </ol>
+          </b-field>
+        </template>
+      </ShowForm>
+
+      <section v-if="action != 'show'" class="modal-card-body" >        
+      <form>
+        <b-loading :is-full-page="false" v-model="isLoading"></b-loading>
+
+        <b-field
+          label="Name"
+          for="name"
+          :type="messageName != '' ? 'is-danger' : ''"
+          :message="messageName"
+        >
+          <b-input
+            id="name"
+            v-model="name"
+            placeholder="Enter audit's name"
+            :icon-right="name != '' && name != null ? 'close-circle' : ''"
+            icon-right-clickable
+            @icon-right-click="name = ''"
+            @input="messageName = ''"
+          ></b-input>
+        </b-field>
+
+        <b-field label="Description" for="description">
+          <b-input
+            id="description"
+            v-model="description"
+            placeholder="Enter audit's description"
+            type="textarea"
+          ></b-input>
+        </b-field>
+
+        <b-field label="Organization" for="organization">
+          <b-select id="organization" v-model="organization" placeholder="Select a organization">
+            <option v-for="(value, index) in organizations" :value="value.id">
+              {{ value.name }}
+            </option>
+          </b-select>
+        </b-field>
+
+        <b-field
+          label="Auditor"
+          for="auditor"
+          :type="messageAuditor != '' ? 'is-danger' : ''"
+          :message="messageAuditor"
+        >
+          <b-select id="auditor" v-model="auditor" placeholder="Select an evaluator auditor">
+            <option v-for="(value, index) in users" :value="value.id">
+              {{ value.name }} {{ value.first_second_name }}
+            </option>
+          </b-select>
+        </b-field>
+
+        <div style="display: flex; justify-content: flex-start">
+          <b-field label="Init date" for="init_date">
+            <b-datepicker
+              style="min-width: 360px;"
+              v-model="init_date"
+              :show-week-number="false"
+              placeholder="Click to select..."
+              icon="calendar-today"
+              :icon-right="init_date ? 'close-circle' : ''"
+              icon-right-clickable
+              @icon-right-click="clearInitDate"
+              trap-focus
+            ></b-datepicker>
+          </b-field>
+
+          <b-field label="End date" for="end_date" style="margin-left: 100px;">
+            <b-datepicker
+              style="min-width: 360px;"
+              v-model="end_date"
+              :show-week-number="false"
+              placeholder="Click to select..."
+              icon="calendar-today"
+              :icon-right="init_date ? 'close-circle' : ''"
+              icon-right-clickable
+              @icon-right-click="clearEndDate"
+              trap-focus
+            ></b-datepicker>
+          </b-field>
+        </div>
+
+        <b-field
+          label="Frequency"
+          for="frequency"
+          :type="messageFrequency != '' ? 'is-danger' : ''"
+          :message="messageFrequency"
+        >
+          <b-select id="frequency" v-model="frequency" placeholder="Select a frequency">
+            <option v-for="(value, index) in frequencies" :value="value">
+              {{ value }}
+            </option>
+          </b-select>
+        </b-field>
+
+        <div style="display: flex;">
+          <div style="flex: 1; margin: 5px; margin-left: 0px !important;">
+              <b-field label="Strategics business processes" for="strategic-process">
+                <b-autocomplete
+                  id="strategic-process"
+                  v-model="strategicProcess"
+                  :data="filteredStrategicProcesses"
+                  placeholder="Search..."
+                  icon="magnify"
+                  clearable
+                  @select="handleStrategSelect"
+                >
+                  <template #empty>No results found</template>
+                </b-autocomplete>
+              </b-field>
+
+              <div class="selected-box">
+                <div class="tags" style="display: block; margin-top: 0.5em;">
+                  <b-tag 
+                    v-for="(item, index) in selectedStrProc" 
+                    :key="index" 
+                    type="is-info is-light" 
+                    attached
+                    closable
+                    size="is-medium"
+                    aria-close-label="Close tag"
+                    @close="removeStrategicProcess(index)"
+                  >
+                    <span class="tag-content">{{ item }}</span>
+                  </b-tag>
+                </div>
+              </div>
+            </div>
+            <div style="flex: 1; margin: 5px;">
+              <b-field label="Key business processes" for="key-process">
+                <b-autocomplete
+                  id="key-process"
+                  v-model="keyProcess"
+                  :data="filteredKeyProcesses"
+                  placeholder="Search..."
+                  icon="magnify"
+                  clearable
+                  @select="handleKeySelect"
+                >
+                  <template #empty>No results found</template>
+                </b-autocomplete>
+              </b-field>
+              <div class="selected-box">
+                <div class="tags" style="display: block; margin-top: 0.5em;">
+                  <b-tag 
+                    v-for="(item, index) in selectedKeyProc" 
+                    :key="index" 
+                    type="is-info is-light" 
+                    attached
+                    closable
+                    size="is-medium"
+                    aria-close-label="Close tag"
+                    @close="removeKeyProcess(index)"
+                  >
+                    <span class="tag-content">{{ item }}</span>
+                  </b-tag>
+                </div>
+              </div>
+            </div>
+
+            <div style="flex: 1; margin: 5px; margin-right: 0px !important;">
+              <b-field label="Support business processes" for="support-process">
+                <b-autocomplete
+                  id="support-process"
+                  v-model="supportProcess"
+                  :data="filteredSupportProcesses"
+                  placeholder="Search..."
+                  icon="magnify"
+                  clearable
+                  @select="handleSuppSelect"
+                >
+                  <template #empty>No results found</template>
+                </b-autocomplete>
+              </b-field>
+              <div class="selected-box">
+                <div class="tags" style="display: block; margin-top: 0.5em;">
+                  <b-tag 
+                    v-for="(item, index) in selectedSuppProc" 
+                    :key="index" 
+                    type="is-info is-light" 
+                    attached
+                    closable
+                    size="is-medium"
+                    aria-close-label="Close tag"
+                    @close="removeSuppProcess(index)"
+                  >
+                    <span class="tag-content">{{ item }}</span>
+                  </b-tag>
+                </div>
+              </div>
+            </div>
+        </div>
+      </form>
+    </section>
+
+    <footer class="modal-card-foot custom-footer">
+      <div class="footer-right">
+        <b-button 
+          label="Close" 
+          @click="closeModal"
+        />
+        <b-button
+          v-if="action == 'edit'"
+          label="Edit"
+          type="is-primary"
+          @click="editAudit"
+        />
+        <b-button
+          v-if="action == 'add'"
+          label="Add"
+          type="is-primary"
+          @click="addAudit"
+        />
+      </div>
+    </footer>
+  </b-modal>
+</template>
+
+<script>
+
+import axiosInstance from '@/services/axiosInstance';
+import ShowForm from '@/forms/ShowForm.vue';
+
+export default {
+  props: {
+    action: String,
+    id_audit: Number,
+  },
+  components: {
+    ShowForm,
+  },
+  data() {
+    return {
+      userId: null,
+      isLoading: false,
+      isModalActive: false,
+
+      name: null,
+      description: null,
+      auditor: null,
+      manager: null,
+      init_date: null,
+      end_date: null,
+      frequency: null,
+      state: null,
+      organization: null,
+      messageName: '',
+      messageAuditor: '',
+      messageManager: '',
+      messageInitDate: '',
+      messageEndDate: '',
+      messageFrequency: '',
+      messageOrganization: '',    
+
+      allUsers: [],
+      users: [], // Usuarios posibles auditores
+      organizations: [], // Organizaciones disponibles
+      frequencies: ["Daily", "Weekly", "Monthly", "Quarterly", "Annual"],
+      processes: [], // Procesos de negocio
+      
+      strategicProcesses: [], // Todos los procesos de negocio estrategicos
+      strategicProcess: '', // El seleccionado para incluirlo en la lista
+      selectedStrProc: [], // Todos los procesos de este tipo seleccionados
+
+      keyProcesses: [],
+      keyProcess: '',
+      selectedKeyProc: [],
+
+      supportProcesses: [],
+      supportProcess: '',
+      selectedSuppProc: [],
+
+      auditFields: {
+        Name: this.name,
+        Description: this.description,
+        Organization: this.organization,
+        Auditor: this.auditor,
+        Manager: this.manager,
+        'Init date': this.init_date,
+        'End date': this.end_date,
+        Frequency: this.frequency,
+        State: this.state,
+      },
+    };
+  },
+  watch: {
+    id_audit: async function(newId) {
+      if (this.action != '') {
+        await this.getAudit(newId);
+      }
+    },
+    action: function(newVal) {
+      if (newVal == 'add') {
+          this.isModalActive = true;
+      }
+    },
+    isModalActive: function(newVal){
+        if (!newVal) {
+            this.name = null;
+            this.description = null;
+            this.auditor = null;
+            this.manager = null;
+            this.init_date = null;
+            this.end_date = null;
+            this.frequency = null;
+            this.state = null;
+            this.organization = null;
+            this.messageName = '';
+            this.messageAuditor = '';
+            this.messageManager = '';
+            this.messageInitDate = '';
+            this.messageEndDate = '';
+            this.messageFrequency = '';
+            this.messageOrganization = '';  
+
+            this.selectedKeyProc = [];
+            this.selectedStrProc = [];
+            this.selectedSuppProc = [];
+            this.keyProcess = '';
+            this.strategicProcess = '';
+            this.supportProcess = '';
+        }
+    },
+  },
+  computed: {
+    filteredStrategicProcesses() {
+      return this.strategicProcesses.filter(p => {
+        return p.toString().toLowerCase().indexOf(this.strategicProcess.toLowerCase()) >= 0;
+      })
+    },
+    filteredKeyProcesses() {
+      return this.keyProcesses.filter(p => {
+        return p.toString().toLowerCase().indexOf(this.keyProcess.toLowerCase()) >= 0;
+      })
+    },
+    filteredSupportProcesses() {
+      return this.supportProcesses.filter(p => {
+        return p.toString().toLowerCase().indexOf(this.supportProcess.toLowerCase()) >= 0;
+      })
+    },
+    filteredAuditFields() {
+      let filteredFields = {};
+      for (let key in this.auditFields) {
+        const value = this.auditFields[key];
+        if (value) {
+          filteredFields[key] = value;
+        }
+      }
+      return filteredFields;
+    }, 
+  },
+  mounted: async function() {
+    this.userId = localStorage.getItem('id');
+    await this.getOrganizations();
+    await this.getUsers();
+    await this.getProcesses();
+  },
+  methods: {
+    getUsers: async function() {
+      try {
+        const response = await axiosInstance.get('/users');
+        this.allUsers = response.data; // Los usuarios no están paginados por eso no hay que coger el data del data
+        if (this.allUsers && this.allUsers.length > 0) {
+          this.users = response.data.filter(user => user.id != this.userId);
+        }
+      } catch (error) {
+        error = true;
+      }
+    },
+    getOrganizations: async function() {
+      try {
+        const response = await axiosInstance.get(`/organizations`, {
+          params: {
+            page: 1,
+            perPage: 10000,
+            sortBy: "id",
+            sortOrder: "asc",
+          }
+        });
+        this.organizations = response.data?.data;
+      } catch (error) {
+        console.log(error);
+      }
+    },
+    getProcesses: async function() {
+      try {
+        const response = await axiosInstance.get(`/processes`, {
+          params: {
+            page: 1,
+            perPage: 10000,
+            sortBy: "id",
+            sortOrder: "asc",
+          }
+        });
+        this.processes = response.data?.data;
+        if (this.processes && this.processes.length > 0){
+          this.strategicProcesses = this.processes.filter(p => p.type == "Strategic").map(p => p.name);
+          this.keyProcesses = this.processes.filter(p => p.type == "Key").map(p => p.name);
+          this.supportProcesses = this.processes.filter(p => p.type == "Support").map(p => p.name);
+        }
+      } catch (error) {
+        console.log(error);
+      }
+    },
+    handleStrategSelect: function(option){
+      if (option!= '' && option != null && !this.selectedStrProc.includes(option)) {
+        this.selectedStrProc.push(option);
+        this.strategicProcess = '';
+      }
+    },
+    handleKeySelect: function(option){
+      if (option!= '' && option != null && !this.selectedKeyProc.includes(option)) {
+        this.selectedKeyProc.push(option);
+        this.keyProcess = '';
+      }
+    },
+    handleSuppSelect: function(option){
+      if (option!= '' && option != null && !this.selectedSuppProc.includes(option)) {
+        this.selectedSuppProc.push(option);
+        this.supportProcess = '';
+      }
+    },
+    clearInitDate() {
+      this.init_date = null;
+    },
+    clearEndDate() {
+      this.end_date = null;
+    },
+    getAudit: async function(id) {
+      try {
+        this.isLoading = true;
+        const response = await axiosInstance.get(`/audits/${id}`);
+        this.name = response.data.name;
+        this.description = response.data.description;
+        this.auditor = response.data.auditor;
+        this.manager = response.data.manager;
+        this.init_date = new Date(response.data.init_date);
+        this.end_date = new Date(response.data.end_date);
+        if (this.action != 'show' && (this.init_date < new Date())){
+            this.$buefy.dialog.alert({
+                title: "Error",
+                message:
+                    "You can't modify this audit because the audit period has already started.",
+                type: "is-danger",
+                hasIcon: true,
+            });
+            this.isLoading = false;
+            this.closeModal();
+            return;
+        }
+        this.frequency = response.data.frequency;
+        this.organization = response.data.organization;
+        const proc = response.data.processes;
+        for (const p of proc) {
+            const foundProcess = this.processes.find(it => it.id == p);
+            if (foundProcess) {
+                if (foundProcess.type === "Strategic") {
+                this.selectedStrProc.push(foundProcess.name);
+                } else if (foundProcess.type === "Key") {
+                this.selectedKeyProc.push(foundProcess.name);
+                } else if (foundProcess.type === "Support") {
+                this.selectedSuppProc.push(foundProcess.name);
+                }
+            }
+        }
+
+        if (this.action === 'show') {
+          this.auditFields = {
+            Name: this.name,
+            Description: this.description,
+            Organization: this.organizations.find(org => org.id == this.organization)?.name || this.organization,
+            Auditor: this.allUsers.find(user => user.id == this.auditor)?.name || this.auditor,
+            Manager: this.allUsers.find(user => user.id == this.manager)?.name || this.manager,
+            'Init date': response.data.init_date,
+            'End date': response.data.end_date,
+            Frequency: this.frequency,
+            State: this.state,
+          };
+        }
+        this.isModalActive = true;
+        this.isLoading = false;
+      }catch(error) {
+        console.log(error);
+        this.isLoading = false;
+      }
+    },
+    addAudit: async function() {
+      try {
+          this.isLoading = true;
+          var selectedProcesses = this.selectedStrProc;
+          selectedProcesses = selectedProcesses.concat(this.selectedKeyProc);
+          selectedProcesses = selectedProcesses.concat(this.selectedSuppProc);
+          var proc = this.processes.filter(p => selectedProcesses.some(pSel => pSel == p.name));
+          proc = proc.map(p => p.id);// Para enviar los ids de los procesos directamente
+          const response = await axiosInstance.post(`/audits`, {
+            'name': this.name,
+            'description': this.description,
+            'auditor': this.auditor,
+            'manager': parseInt(this.userId, 10),
+            'init_date': this.init_date instanceof Date ? this.init_date.toISOString() : this.init_date,
+            'end_date': this.end_date instanceof Date ? this.end_date.toISOString() : this.end_date,
+            'state': 'Pending',
+            'frequency': this.frequency,
+            'organization': this.organization,
+            'processes': proc,
+          });
+          this.isLoading = false;
+          this.closeModal();
+      } catch (error) {
+        this.isLoading = false;
+        console.log(error)
+      }
+    },
+    editAudit: async function() {
+      try {
+          this.isLoading = true;
+          var selectedProcesses = this.selectedStrProc;
+          selectedProcesses = selectedProcesses.concat(this.selectedKeyProc);
+          selectedProcesses = selectedProcesses.concat(this.selectedSuppProc);
+          var proc = this.processes.filter(p => selectedProcesses.some(pSel => pSel == p.name));
+          proc = proc.map(p => p.id);// Para enviar los ids de los procesos directamente
+          const response = await axiosInstance.put(`/audits/${this.id_audit}`, {
+            'name': this.name,
+            'description': this.description,
+            'auditor': this.auditor,
+            'manager': parseInt(this.userId, 10),
+            'init_date': this.init_date instanceof Date ? this.init_date.toISOString() : this.init_date,
+            'end_date': this.end_date instanceof Date ? this.end_date.toISOString() : this.end_date,
+            'state': 'Pending',
+            'frequency': this.frequency,
+            'organization': this.organization,
+            'processes': proc,
+          });
+          this.isLoading = false;
+          this.closeModal();
+      } catch (error) {
+        this.isLoading = false;
+        console.log(error)
+      }
+    },
+    removeStrategicProcess: function(index) {
+      this.selectedStrProc.splice(index, 1);
+    },
+    removeKeyProcess(index) {
+      this.selectedKeyProc.splice(index, 1); 
+    },
+    removeSuppProcess(index) {
+      this.selectedSuppProc.splice(index, 1);
+    },
+    closeModal: function() {
+      this.isModalActive = false;
+      this.$emit('remove-action');
+      this.$emit('remove-id-audit');
+      this.$emit('finished-actions-for-audit');
+    },
+  },
+};
+</script>
+
+<style scoped lang="scss">
+
+.selected-box {
+  overflow-y: auto;
+  height: 120px;
+  background-color: #f0f0f0; /* Gris claro */
+  padding: 5px !important;
+  border-style: solid;
+  border-width: thin;
+  box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.1);
+  border-color: #e0e0e0;
+}
+
+.custom-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: initial;
+  max-width: 100%;
+  overflow-x: hidden;
+  gap: 0.5em;
+}
+
+
+.tag-content {
+  flex: 1;
+  word-break: break-word;
+  white-space: normal;
+}
+</style>

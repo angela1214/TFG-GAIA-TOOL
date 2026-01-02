@@ -2,22 +2,125 @@
 const sequelize = require('../config/sequelize.js');
 const handleValidation = require('../validators/handleValidations.js');
 const Audits = require('../models/audit.model.js');
-const AuditProcess = require('../models/audit_process.model.js');
 const Process = require('../models/process.model.js');
 const Organizations = require('../models/organization.model.js');
-const AuditProcessIndicator = require('../models/audit_process_indicator.model.js');
-const AuditProcessMatrix = require('../models/audit_process_matrix.model.js');
+const Users = require('../models/user.model.js')
+const AuditProcessIndicator = require('../models/calculated_value_indicator.model.js');
+const AuditProcessMatrix = require('../models/calculated_element_matrix_saaty.model.js');
+const AuditProcess = require('../models/calculated_value_process.model.js');
+const EmailService = require('../services/mailer');
 
-async function get_all_audits(req, res) {
+async function get_audits(req, res) {
+    
+    const page = req.query.page ? parseInt(req.query.page) : 1;
+    const perPage = req.query.perPage ? parseInt(req.query.perPage) : 5;
+    const offset = (page - 1) * perPage;
+    const sortBy = req.query.sortBy || 'id';
+    const sortOrder = req.query.sortOrder === 'desc' ? 'DESC' : 'ASC';
+
+    const allowedSortFields = ['id', 'name', 'init_date', 'end_date', 'frequency', 'state'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'id';
+    
     try {
-        const audits = await Audits.findAll();
-        return res.status(200).json(audits);
+
+        const { rows: audits, count } = await Audits.findAndCountAll({
+            limit: perPage,
+            offset: offset,
+            order: [[orderField, sortOrder]],
+        });
+
+        const auditsWithDetails = await addAuditDetails(audits);
+
+        res.status(200).json({
+            data: auditsWithDetails,
+            total: count,
+            currentPage: page,
+            perPage: perPage,
+            totalPages: Math.ceil(count / perPage),
+            sortBy: orderField,
+            sortOrder: sortOrder.toLocaleLowerCase(),
+        });
     } catch (error) {
         console.error('Error fetching audits:', error);
         return res.status(500).json({ message: 'Error in the server' });
     }
 }
 
+async function get_my_audits(req, res) {
+    
+    const page = req.query.page ? parseInt(req.query.page) : 1;
+    const perPage = req.query.perPage ? parseInt(req.query.perPage) : 5;
+    const offset = (page - 1) * perPage;
+    const sortBy = req.query.sortBy || 'id';
+    const sortOrder = req.query.sortOrder === 'desc' ? 'DESC' : 'ASC';
+
+    const allowedSortFields = ['id', 'name', 'init_date', 'end_date', 'frequency', 'state'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'id';
+    
+    try {
+        const user = req.user;
+
+        const { rows: audits, count } = await Audits.findAndCountAll({
+            where: { manager: user.id},
+            limit: perPage,
+            offset: offset,
+            order: [[orderField, sortOrder]],
+        });
+
+        const auditsWithDetails = await addAuditDetails(audits);
+
+        res.status(200).json({
+            data: auditsWithDetails,
+            total: count,
+            currentPage: page,
+            perPage: perPage,
+            totalPages: Math.ceil(count / perPage),
+            sortBy: orderField,
+            sortOrder: sortOrder.toLocaleLowerCase(),
+        });
+    } catch (error) {
+        console.error('Error fetching audits:', error);
+        return res.status(500).json({ message: 'Error in the server' });
+    }
+}
+
+async function get_pending_audits(req, res) {
+    
+    const page = req.query.page ? parseInt(req.query.page) : 1;
+    const perPage = req.query.perPage ? parseInt(req.query.perPage) : 5;
+    const offset = (page - 1) * perPage;
+    const sortBy = req.query.sortBy || 'id';
+    const sortOrder = req.query.sortOrder === 'desc' ? 'DESC' : 'ASC';
+
+    const allowedSortFields = ['id', 'name', 'init_date', 'end_date', 'frequency', 'state'];
+    const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'id';
+    
+    try {
+        const user = req.user;
+
+        const { rows: audits, count } = await Audits.findAndCountAll({
+            where: { auditor: user.id},
+            limit: perPage,
+            offset: offset,
+            order: [[orderField, sortOrder]],
+        });
+
+        const auditsWithDetails = await addAuditDetails(audits);
+
+        res.status(200).json({
+            data: auditsWithDetails,
+            total: count,
+            currentPage: page,
+            perPage: perPage,
+            totalPages: Math.ceil(count / perPage),
+            sortBy: orderField,
+            sortOrder: sortOrder.toLocaleLowerCase(),
+        });
+    } catch (error) {
+        console.error('Error fetching audits:', error);
+        return res.status(500).json({ message: 'Error in the server' });
+    }
+}
 
 async function get_audit(req, res) {
 
@@ -30,8 +133,8 @@ async function get_audit(req, res) {
             return res.status(404).json({ error: 'Audit not found' });
         }
 
-        let processes = await AuditProcess.findAll({ where: { audit_id: id }, attributes: ['process_id'] });
-        processes = processes.map(proc => proc.process_id);
+        let processes = await AuditProcess.findAll({ where: { audit: id }, attributes: ['process'] });
+        processes = processes.map(proc => proc.process);
         audit.dataValues.processes = processes;
 
         return res.status(200).json(audit);
@@ -49,6 +152,7 @@ async function create_audit(req, res) {
     const { name, description, auditor, manager, init_date, end_date, frequency, organization, processes } = req.body;
 
     let transaction = undefined;
+    let processes_ids = processes;
 
     try {
 
@@ -66,11 +170,11 @@ async function create_audit(req, res) {
             });
         }
 
-        for (proc in processes) {
-            const processExists = await Process.findOne({ where: { id: processes[proc].id } });
+        for (const proc of processes_ids) {
+            const processExists = await Process.findOne({ where: { id: proc } });
             if (!processExists) {
                 return res.status(404).json({
-                    message: `Process with id ${processes[proc].id} not found`,
+                    message: `Process with id ${proc} not found`,
                 });
             }
         }
@@ -80,14 +184,19 @@ async function create_audit(req, res) {
             return res.status(400).json({ message: 'Invalid frequency value' });
         }
 
+        let state = 'Not started';
+
+        if (init_date <= new Date()) {
+            state = 'Pending';
+        }
 
         transaction = await sequelize.transaction();
 
-        const newAudit = await Audits.create({ name, description, auditor, manager, init_date, end_date, frequency, state: 'Pending', organizationId: organization }, { transaction });
+        const newAudit = await Audits.create({ name, description, auditor, manager, init_date, end_date, frequency, state, organization: organization }, { transaction });
 
 
-        for (const proc of processes) {
-            await AuditProcess.create({ audit_id: newAudit.id, process_id: proc.id }, { transaction });
+        for (const proc of processes_ids) {
+            await AuditProcess.create({ audit: newAudit.id, process: proc }, { transaction });
         }
 
         await transaction.commit();
@@ -105,8 +214,15 @@ async function create_audit(req, res) {
         return res.status(500).json({ error: 'Internal server error' });
     }
 
-}
+    try {
+        const user = await Users.findOne({ where: { id: auditor }});
+        const managerUser = await Users.findOne({ where: { id: manager }});
+        await EmailService.sendEvaluatorAssignment(user.email, name, description, init_date, end_date, managerUser.name);
+    } catch (emailError) {
+        console.error('Error sending email:', emailError);
+    }
 
+}
 
 async function update_audit(req, res) {
 
@@ -124,12 +240,24 @@ async function update_audit(req, res) {
             return res.status(404).json({ error: 'Audit not found' });
         }
 
+        const oldEvaluator = audit.auditor;
+
+        const currentDate = new Date();
+        const startDate = new Date(init_date);
+
+        // Comprobar si la fecha de inicio es menor que la fecha actual
+        if (startDate < currentDate) {
+            return res.status(400).json({
+                message: 'The audit has already started and can not be edited.',
+            });
+        }
+
         const validFrequencies = ["Daily", "Weekly", "Monthly", "Quarterly", "Annual"];
         if (!validFrequencies.includes(frequency)) {
             return res.status(400).json({ message: 'Invalid frequency value' });
         }
 
-        const existingOrganization = await Organizations.findOne({ where: { organization } });
+        const existingOrganization = await Organizations.findOne({ where: { id: organization } });
         if (!existingOrganization) {
             return res.status(404).json({
                 message: 'Organization not found',
@@ -153,17 +281,29 @@ async function update_audit(req, res) {
         );
 
         // Eliminar procesos asociados
-        await AuditProcess.destroy({ where: { audit_id: id }, transaction });
+        await AuditProcess.destroy({ where: { audit: id }, transaction });
 
         // Agregar nuevos procesos
         if (processes && processes.length > 0) {
-            const auditProcesses = processes.map(proc => ({ audit_id: id, process_id: proc }));
+            const auditProcesses = processes.map(proc => ({ audit: id, process: proc }));
             await AuditProcess.bulkCreate(auditProcesses, { transaction });
         }
 
         await transaction.commit();
 
-        return res.status(200).json({ message: 'Audit updated successfully' });
+        res.status(200).json({ message: 'Audit updated successfully' });
+
+        if (oldEvaluator !== auditor) {
+            try {
+                const oldEvaluatorUser = await Users.findOne({ where: { id: oldEvaluator }});
+                const newEvaluatorUser = await Users.findOne({ where: { id: auditor }});
+                const managerUser = await Users.findOne({ where: { id: manager }});
+                await EmailService.sendEvaluatorDeassignment(oldEvaluatorUser.email, id, name, init_date, end_date, managerUser.name);
+                await EmailService.sendEvaluatorAssignment(newEvaluatorUser.email, name, description, init_date, end_date, managerUser.name);
+            } catch (error) {
+                console.error('Error sending email to new evaluator:', error);
+            }
+        }
 
     } catch (error) {
         if (transaction != undefined) await transaction.rollback();
@@ -185,62 +325,24 @@ async function delete_audit(req, res) {
         const transaction = await sequelize.transaction();
 
         await Audits.destroy({ where: { id }, transaction });
-        await AuditProcess.destroy({ where: { audit_id: id }, transaction });
+        await AuditProcess.destroy({ where: { audit: id }, transaction });
+        await AuditProcessIndicator.destroy({ where: { audit: id }, transaction });
+        await AuditProcessMatrix.destroy({ where: { audit: id }, transaction });
 
         await transaction.commit();
 
-        return res.status(200).json({ message: 'Audit deleted successfully' });
+        res.status(200).json({ message: 'Audit deleted successfully' });
+
+        try {
+            const user = await Users.findOne({ where: { id: audit.auditor }});
+            await EmailService.sendAuditDeletion(user.email, id, audit.name, audit.init_date, audit.end_date);
+        } catch (emailError) {
+            console.error('Error sending email:', emailError);
+        }
 
     } catch (error) {
         await transaction.rollback();
         console.error('Error deleting audit:', error);
-        return res.status(500).json({ error: 'Internal server error' });
-    }
-
-}
-
-async function delete_all_audits(req, res) {
-
-    const { ids } = req.body;
-
-    if (!Array.isArray(ids) || ids.length === 0) {
-        return res.status(400).json({ error: 'Invalid request: ids must be a non-empty array' });
-    }
-
-    const transaction = await sequelize.transaction();
-
-    try {
-        // Buscar las auditorias existentes
-        const audits = await Audits.findAll({ where: { id: ids }, transaction });
-        const foundIds = audits.map(aud => aud.id);
-        const notFoundIds = ids.filter(id => !foundIds.includes(id));
-
-        // Si no se encuentra ningun id
-        if (foundIds.length === 0) {
-            return res.status(404).json({ error: 'No audits found for the provided ids' });
-        }
-
-        // Si se encentran algunos, entonces se eliminan
-        if (foundIds.length > 0) {
-            await Audits.destroy({ where: { id: foundIds }, transaction });
-            await AuditProcess.destroy({ where: { audit_id: foundIds }, transaction });
-        }
-
-        await transaction.commit();
-
-        if (notFoundIds.length > 0) {
-            res.status(200).json({
-                message: 'Some audits were not found',
-                deletedIds: foundIds,
-                notFoundIds: notFoundIds,
-            });
-        } else {
-            res.status(200).json({ message: 'Audits deleted successfully' });
-        }
-
-    } catch (error) {
-        await transaction.rollback();
-        console.error('Error deleting audits:', error);
         return res.status(500).json({ error: 'Internal server error' });
     }
 
@@ -304,23 +406,23 @@ async function evaluate_audit(req, res) {
                 } else {
 
                     relations = await AuditProcessIndicator.findAll({where:{
-                        audit_id: id,
-                        process_id: processes[p].id,
-                        indicator_id: i.id,
+                        audit: id,
+                        process: processes[p].id,
+                        indicator: i.id,
                     }}, {transaction});
 
                     if (relations.length > 0) {
                         await AuditProcessIndicator.destroy({where:{
-                            audit_id: id,
-                            process_id: processes[p].id,
-                            indicator_id: i.id,
+                            audit: id,
+                            process: processes[p].id,
+                            indicator: i.id,
                         }}, {transaction});
                     }
                     
                     await AuditProcessIndicator.create({
-                        audit_id: id,
-                        process_id: processes[p].id,
-                        indicator_id: i.id,
+                        audit: id,
+                        process: processes[p].id,
+                        indicator: i.id,
                         real_value: i.real_value,
                         ideal_value: i.ideal_value,
                         normalized_value
@@ -354,19 +456,19 @@ async function evaluate_audit(req, res) {
 
                     await AuditProcessMatrix.destroy(
                         { where: {
-                            audit_id: parseInt(id, 10),
-                            process_id: proc.id,
-                            indicator1_id: proc.indicators[index_f].id,
-                            indicator2_id: proc.indicators[index_c].id,
+                            audit: parseInt(id, 10),
+                            process: proc.id,
+                            column_ind: proc.indicators[index_f].id,
+                            row_ind: proc.indicators[index_c].id,
                         }, transaction},
                     )
 
                     await AuditProcessMatrix.create(
                     {
-                        audit_id: parseInt(id, 10),
-                        process_id: proc.id,
-                        indicator1_id: proc.indicators[index_f].id,
-                        indicator2_id: proc.indicators[index_c].id,
+                        audit: parseInt(id, 10),
+                        process: proc.id,
+                        column_ind: proc.indicators[index_f].id,
+                        row_ind: proc.indicators[index_c].id,
                         element: el
                     },
                     { transaction }
@@ -386,14 +488,14 @@ async function evaluate_audit(req, res) {
 
         for (const p of Object.keys(processes)) {
             await AuditProcess.update(
-                { index: processes[p].index },
-                { where: { audit_id: id, process_id: processes[p].id }, transaction },
+                { sustainability_index: processes[p].index },
+                { where: { audit: id, process: processes[p].id }, transaction },
             );
 
             for (const i of processes[p].indicators) {
                 await AuditProcessIndicator.update(
                     { weight: parseFloat(i.weight.toFixed(2)) },
-                    { where: { audit_id: parseInt(id, 10), process_id: processes[p].id, indicator_id: i.id }, transaction }
+                    { where: { audit: parseInt(id, 10), process: processes[p].id, indicator: i.id }, transaction }
                 )
             }
         }
@@ -412,13 +514,18 @@ async function evaluate_audit(req, res) {
         }
 
         await Audits.update(
-            { state: 'Done', coefficient: coeff },
+            { state: 'Evaluated', coefficient: coeff },
             { where: { id }, transaction }
         );
 
+        const audit = await Audits.findOne({ where: { id } });
+
         await transaction.commit();
 
-        return res.status(200).json({ message: 'Audit evaluated successfully', results: results });
+        res.status(200).json({ message: 'Audit evaluated successfully', results: results });
+
+        const user = await Users.findOne({ where: { id: audit.manager }});
+        await EmailService.sendAuditEvaluatedNotification(user.email, id, audit.name);
 
     } catch (error) {
         await transaction.rollback();
@@ -428,12 +535,59 @@ async function evaluate_audit(req, res) {
 
 }
 
+async function close_audit(req, res) {
+    const { id } = req.params;
+
+    try {
+        const audit = await Audits.findOne({ where: { id } });
+        if (!audit) {
+            return res.status(404).json({ error: 'Audit not found' });
+        }
+        if (audit.state !== 'Evaluated') {
+            return res.status(400).json({ error: 'Only evaluated audits can be closed' });
+        }
+        await Audits.update(
+            { state: 'Closed' },
+            { where: { id } }
+        );
+
+        res.status(200).json({ message: 'Audit closed successfully' });
+
+        const user = await Users.findOne({ where: { id: audit.auditor }});
+        await EmailService.sendAuditCloseNotification(user.email, id, audit.name);
+
+    } catch (error) {
+        console.error('Error closing audit:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+}
+
+async function addAuditDetails(audits) {
+    await Promise.all(
+        audits.map(async (aud) => {
+            // Obtener usuario evaluador
+            const evaluator_user = await Users.findOne({ where: {id: aud.auditor} });
+            aud.dataValues.auditor = evaluator_user ? evaluator_user.name : null;
+            // Obtener usuario manager
+            const manager_user = await Users.findOne({ where: {id: aud.manager} });
+            aud.dataValues.manager = manager_user ? manager_user.name : null;
+            // Obtener organizacion
+            const org = await Organizations.findOne({ where: {id: aud.organization} });
+            aud.dataValues.organization = org ? org.name : null;
+        })
+    );
+    return audits;
+};
+
 module.exports = {
-    get_all_audits,
+    get_audits,
+    get_my_audits,
+    get_pending_audits,
     create_audit,
     get_audit,
     delete_audit,
     update_audit,
-    delete_all_audits,
     evaluate_audit,
+    // get_evaluation_audit,
+    close_audit,
 };

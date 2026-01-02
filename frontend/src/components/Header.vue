@@ -19,7 +19,7 @@
       </b-select>
 
       <b-button
-        v-if="showActions"
+        v-if="showAdd"
         class="mdi mdi-plus add-button"
         @click="$emit('add')"
       />
@@ -60,6 +60,7 @@ export default {
       type: Array,
       default: () => [5, 10, 25, 50, 100]
     },
+    showAdd: Boolean,
     showActions: Boolean,
     showRemove: Boolean,
     showImport: Boolean,

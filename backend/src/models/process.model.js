@@ -35,12 +35,18 @@ Process.init(
             onDelete: 'RESTRICT',
             onUpdate: 'CASCADE',
         },
+        deleted_at: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
     },
     {
         sequelize,
         modelName: 'Process',
         tableName: 'processes',
         timestamps: false,
+        paranoid: true,
+        deletedAt: 'deleted_at',
     },
 );
 

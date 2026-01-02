@@ -3,6 +3,7 @@
     :data="data"
     :checkable="checkable"
     :checked-rows.sync="localSelected"
+    :row-class="getRowClass"
     hover
     striped
   >
@@ -20,7 +21,7 @@
     <b-table-column
       v-if="actions && actions.length"
       label="Actions"
-      width="150"
+      width="200"
     >
       <template v-slot="props">
         <b-button
@@ -31,7 +32,9 @@
           type="is-dark"
           inverted
           size="is-small"
+          :disabled="action.disabledCondition ? action.disabledCondition(props.row) : false"
           @click="$emit(action.event, props.row)"
+          style="background-color: unset; font-size:1em;"
         />
       </template>
     </b-table-column>
@@ -72,6 +75,38 @@ export default {
     selected(val) {
       this.localSelected = val
     }
+  },
+  methods: {
+    getRowClass(row) {
+      if (row.state === 'Evaluated') {
+        return 'row-evaluated';
+      } else if (row.state === 'Pending') {
+        return 'row-pending';
+      } else if (row.state === 'Closed') {
+        return 'row-closed';
+      }
+      return '';
+    }
   }
 }
 </script>
+
+<style lang="scss">
+.row-evaluated {
+  background-color: #d0ebff !important;
+}
+
+.row-pending {
+  background-color: #f8d7da !important;
+}
+
+.row-closed {
+  background-color: #d7fdce !important;
+}
+
+.b-table td,
+.b-table th {
+  vertical-align: middle !important;
+}
+
+</style>

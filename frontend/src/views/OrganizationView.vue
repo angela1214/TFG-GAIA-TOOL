@@ -3,6 +3,7 @@
     <Header
       title="Organizations"
       :perPage="perPage"
+      :showAdd="isAdmin"
       :showActions="isAdmin"
       :showRemove="true"
       :showImport="false"
@@ -42,30 +43,11 @@
         </p>
       </header>
 
-      <section v-if="action === 'show'" class="modal-card-body">
-        <div class="org-meta-grid">
-          <b-field label="Name">
-            <p class="field-value">{{ name }}</p>
-          </b-field>
-          <b-field v-if="description" label="Description">
-            <p class="field-value">{{ description }}</p>
-          </b-field>
-          <b-field label="Country">
-            <p class="field-value">{{ country }}</p>
-          </b-field>
-          <b-field label="Sector">
-            <p class="field-value">{{ sector }}</p>
-          </b-field>
-          <b-field v-if="rangeEmployees" label="Number of employees">
-            <p class="field-value">{{ rangeEmployees }}</p>
-          </b-field>
-          <b-field label="Website">
-            <a :href="`https://${website}`" target="_blank" class="field-link">{{ website }}</a>
-          </b-field>
-        </div>
-
-        <!-- Listas de objetivos y factores -->
-        <div class="org-lists">
+      <ShowForm 
+        :action="action" 
+        :fields="filteredOrganizationFields"
+      >
+        <template #default>
           <b-field label="Organization's Strategic Goals">
             <ol class="field-list">
               <li v-for="(goal, i) in goals" :key="i">
@@ -81,9 +63,10 @@
               </li>
             </ol>
           </b-field>
-        </div>
-      </section>
-      <section v-else class="modal-card-body" >            
+        </template>
+      </ShowForm>
+
+      <section v-if="action != 'show'" class="modal-card-body" >            
         <form>
           <b-loading :is-full-page="false" v-model="isLoading"></b-loading>
           <b-field 
@@ -283,6 +266,7 @@
 import Header from '@/components/Header.vue';
 import Table from '@/components/Table.vue';
 import Pagination from '@/components/Pagination.vue';
+import ShowForm from '@/forms/ShowForm.vue';
 import axiosInstance from '@/services/axiosInstance';
 import countriesData from '@/assets/countries.json';
 
@@ -291,7 +275,8 @@ export default {
   components: {
     Header,
     Table,
-    Pagination
+    Pagination,
+    ShowForm,
   },
   data() {
     return {
@@ -341,7 +326,16 @@ export default {
         { field: 'sector', label: 'Sector', sortable: true },
         { field: 'rangeEmployees', label: 'Employees' },
         { field: 'website', label: 'Website' }
-      ]
+      ],
+
+      organizationFields: {
+        Name: this.name,
+        Description: this.description,
+        Country: this.country,
+        Sector: this.sector,
+        "Number of employees": this.rangeEmployees,
+        Website: this.website,
+      },
     };
   },
   watch: {
@@ -382,7 +376,17 @@ export default {
         { icon: 'mdi mdi-pencil', event: 'edit', if: () => this.isAdmin },
         { icon: 'mdi mdi-delete', event: 'remove', if: () => this.isAdmin }
       ]
-    }
+    },
+    filteredOrganizationFields() {
+      let filteredFields = {};
+      for (let key in this.organizationFields) {
+        const value = this.organizationFields[key];
+        if (value) {
+          filteredFields[key] = value;
+        }
+      }
+      return filteredFields;
+    },
   },
   mounted: async function() {
     await this.getOrganizations();
@@ -405,6 +409,18 @@ export default {
           this.goals = org.goals.split(";");
           this.factors = org.factors.split(";");
           this.idOrganization = org.id;
+
+          if (this.action === 'show') {
+            this.organizationFields = {
+              Name: this.name,
+              Description: this.description,
+              Country: this.country,
+              Sector: this.sector,
+              "Number of employees": this.rangeEmployees,
+              Website: this.website,
+            };
+          }
+
           this.isModalActive = true;
         } catch (error) {
           console.log(error);
@@ -638,28 +654,6 @@ ul {
 
 .custom-footer {
   justify-content: flex-end;
-}
-
-.org-meta-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1em;
-  margin-bottom: 1.5em;
-}
-
-.org-lists {
-  margin-top: 1em;
-}
-
-.field-value {
-  font-weight: 500;
-  color: #2c3e50;
-  margin-top: 0.25em;
-}
-
-.field-link {
-  color: #3498db;
-  text-decoration: underline;
 }
 
 .field-list {

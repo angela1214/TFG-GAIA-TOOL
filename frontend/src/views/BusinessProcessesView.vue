@@ -2,7 +2,8 @@
   <section class="custom-section">
     <Header 
       title="Business Processes" 
-      :perPage="perPage" 
+      :perPage="perPage"
+      :showAdd="isAdmin"
       :showActions="isAdmin" 
       :showRemove="true" 
       :showImport="false"
@@ -41,24 +42,8 @@
           {{ action === 'show' ? 'Business process' : (action === 'edit' ? 'Edit' : 'New') + ' business process' }}
         </p>
       </header>
-      <section v-if="action == 'show'" class="modal-card-body">
-         <div class="org-meta-grid">
-          <b-field label="Name">
-            <p class="field-value">{{ name }}</p>
-          </b-field>
-          <b-field label="Goal type">
-            <p class="field-value">{{ type }}</p>
-          </b-field>
-          <b-field label="Responsible">
-            <p class="field-value">{{ responsible }}</p>
-          </b-field>
-          <b-field label="Organization">
-            <p class="field-value">{{ selectedOrganizationName }}</p>
-          </b-field>
-        </div>
-        <b-field v-if="description" label="Description">
-            <p class="field-value">{{ description }}</p>
-          </b-field>
+      <!-- <section v-if="action == 'show'" class="modal-card-body">
+
         <b-field label="Indicators">
           <div class="selected-box">
             <ul>
@@ -68,8 +53,25 @@
             </ul>
           </div>
         </b-field>
-      </section>
-      <section v-else class="modal-card-body">
+      </section> -->
+      <ShowForm 
+        :action="action" 
+        :fields="filteredProcessFields"
+      >
+        <template #default>
+          <b-field label="Indicators">
+            <div class="selected-box">
+              <ul>
+                <li v-for="(item, index) in indicatorsSelected" :key="index">
+                  {{ item.name }} ({{ item.dimension }}) - Critical factor: {{ item.factor.name }}
+                </li>
+              </ul>
+            </div>
+          </b-field>
+        </template>
+      </ShowForm>
+
+      <section v-if="action != 'show'" class="modal-card-body">
         <b-steps v-model="activeStep" :animated=true :rounded=true :has-navigation=true>
           <b-step-item step="1" label="Characteristics" :clickable="false">
             <h1 class="title has-text-cetered">Characteristics</h1>
@@ -186,6 +188,7 @@
 import Header from '@/components/Header.vue';
 import Table from '@/components/Table.vue';
 import Pagination from '@/components/Pagination.vue';
+import ShowForm from '@/forms/ShowForm.vue';
 import axiosInstance from '@/services/axiosInstance';
 
 export default {
@@ -193,7 +196,8 @@ export default {
   components: {
     Header,
     Table,
-    Pagination
+    Pagination,
+    ShowForm,
   },
   data() {
     return {
@@ -245,7 +249,14 @@ export default {
         { field: 'type', label: 'Type', sortable: true },
         { field: 'responsible', label: 'Responsible', sortable: true },
         { field: 'organization', label: 'Organization' }
-      ]
+      ],
+
+      processFields: {
+        Name: this.name,
+        'Goal type': this.type,
+        Responsible: this.responsible,
+        Organization: this.selectedOrganizationName,
+      },
     }
   },
   computed: {
@@ -258,7 +269,17 @@ export default {
         { icon: 'mdi mdi-pencil', event: 'edit', if: () => this.isAdmin },
         { icon: 'mdi mdi-delete', event: 'remove', if: () => this.isAdmin }
       ]
-    }
+    },
+    filteredProcessFields() {
+      let filteredFields = {};
+      for (let key in this.processFields) {
+        const value = this.processFields[key];
+        if (value) {
+          filteredFields[key] = value;
+        }
+      }
+      return filteredFields;
+    },
   },
   watch: {
     isModalActive: async function () {
@@ -489,6 +510,15 @@ export default {
           }
           return found;
         });
+        if (this.action === 'show') {
+          this.processFields = {
+            Name: this.name,
+            'Goal type': this.type,
+            Responsible: this.responsible,
+            Organization: this.selectedOrganizationName,
+          }  
+        }
+        
         this.isModalActive = true;
       } catch (error) {
         console.log(error);
@@ -686,11 +716,6 @@ export default {
   max-width: 250px;
 }
 
-.button-plus {
-  padding-left: 17px;
-  padding-right: 17px;
-}
-
 ul {
   padding-left: 0;
   list-style-type: none;
@@ -702,19 +727,6 @@ ul {
   justify-content: flex-end;
 }
 
-
-.org-meta-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1em;
-  margin-bottom: 1.5em;
-}
-
-.field-value {
-  font-weight: 500;
-  color: #2c3e50;
-  margin-top: 0.25em;
-}
 
 </style>
 

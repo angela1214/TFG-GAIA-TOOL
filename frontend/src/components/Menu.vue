@@ -32,7 +32,7 @@
             class="custom-item"
             :active="selectedItem.label === 'Repository' ? true : false"
             :label="isCollapsed ? '' : 'Indicators Repository'" 
-            icon="mdi mdi-finance"
+            icon="mdi mdi-button-pointer"
             @click="selectItem({ label: 'Repository', path: '/indicators'})"
           >
           </b-menu-item>
@@ -50,6 +50,22 @@
             :label="isCollapsed ? '' : 'Audits'" 
             icon="mdi mdi-clipboard-text-search"
             @click="selectItem({ label: 'Audits', path: '/audits' })"
+          >
+          </b-menu-item>
+          <b-menu-item
+            class="custom-item"
+            :active="selectedItem.label === 'Reports' ? true : false"
+            :label="isCollapsed ? '' : 'Reports'" 
+            icon="mdi mdi-file-check"
+            @click="selectItem({ label: 'Reports', path: '/reports'})"
+          >
+          </b-menu-item>
+          <b-menu-item
+            class="custom-item"
+            :active="selectedItem.label === 'Statistics' ? true : false"
+            :label="isCollapsed ? '' : 'Statistics'" 
+            icon="mdi mdi-finance"
+            @click="selectItem({ label: 'Statistics', path: '/statistics'})"
           >
           </b-menu-item>
           <b-menu-item

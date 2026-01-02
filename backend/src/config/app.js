@@ -3,6 +3,8 @@ const morgan = require("morgan");
 require("dotenv").config();
 const admin = require("./administration.js");
 var cors = require('cors');
+const cookieParser = require('cookie-parser');
+const cron = require('node-cron');
 
 const routesOrganization = require("../routes/organization.router.js");
 const routesUser = require("../routes/user.router.js");
@@ -17,9 +19,9 @@ require('../models/factor.model.js');
 require('../models/process.model.js');
 require('../models/audit.model.js');
 require('../models/process_indicator_factor.model.js');
-require('../models/audit_process.model.js');
-require('../models/audit_process_indicator.model.js');
-require('../models/audit_process_matrix.model.js');
+require('../models/calculated_value_indicator.model.js');
+require('../models/calculated_value_process.model.js');
+require('../models/calculated_element_matrix_saaty.model.js');
 require('../models/associations.js');
 
 const app = express();
@@ -30,11 +32,13 @@ app.use(cors({
     'http://localhost:5001',
   ],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+  credentials: true
 }));
 
 app.use(express.json()); // para application/json
 app.use(express.urlencoded({ extended: true })); // para form-data o x-www-form-urlencoded
 app.use(morgan("dev"));
+app.use(cookieParser()); 
 
 app.get("/", (req, res) => {
   res.send("Hello World!");
@@ -47,5 +51,10 @@ app.use("/api/v2", routesProcess);
 app.use("/api/v2", routesAudit);
 
 admin.createAdminUser();
+
+cron.schedule('0 7 * * *', () => {
+  console.log('Running daily audit check at 7:00 AM');
+  admin.checkAudits();
+});
 
 module.exports = app;

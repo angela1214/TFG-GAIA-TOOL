@@ -41,6 +41,7 @@ CREATE TABLE `indicators` (
   `goal` ENUM('Minimize', 'Maximize') NOT NULL,
   `measure` varchar(80) NOT NULL,
   `frequency` ENUM('Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annual') NOT NULL,
+  `deleted_at` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE(`name`)
 );
@@ -52,6 +53,7 @@ CREATE TABLE `processes` (
   `type` ENUM('Strategic', 'Key', 'Support') NOT NULL,
   `description` varchar(200) DEFAULT NULL,
   `responsible` SMALLINT UNSIGNED NOT NULL,
+  `deleted_at` DATETIME DEFAULT NULL,
   CONSTRAINT fk_responsible FOREIGN KEY (`responsible`) REFERENCES users(`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   PRIMARY KEY (`id`),
   UNIQUE(`name`)
@@ -64,7 +66,7 @@ CREATE TABLE `audits` (
     `init_date` DATE NOT NULL,
     `end_date` DATE NOT NULL,
     `frequency` ENUM('Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annual') NOT NULL,
-    `state` ENUM('Pending', 'Evaluated', 'Closed') NOT NULL DEFAULT 'pending',
+    `state` ENUM('Not started', 'Pending', 'Evaluated', 'Closed') NOT NULL DEFAULT 'Not started',
     `description` VARCHAR(200) DEFAULT NULL,
     `coefficient` DECIMAL(10,2) DEFAULT NULL,
     `auditor` SMALLINT UNSIGNED NOT NULL,
@@ -76,7 +78,7 @@ CREATE TABLE `audits` (
     PRIMARY KEY (`id`),
     UNIQUE(`name`),
     CONSTRAINT chk_coeff_evaluated
-    CHECK (NOT (state = 'evaluated' AND coefficient IS NULL))
+    CHECK (NOT (state = 'Evaluated' AND coefficient IS NULL))
 );
 
 -- FACTOR

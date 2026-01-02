@@ -36,12 +36,18 @@ Indicator.init(
       type: DataTypes.ENUM('Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annual'),
       allowNull: false,
     },
+    deleted_at: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
   },
   {
     sequelize: sequelize,
     modelName: 'Indicator',
     tableName: 'indicators',
     timestamps: false,
+    paranoid: true,
+    deletedAt: 'deleted_at',
   }
 );
 

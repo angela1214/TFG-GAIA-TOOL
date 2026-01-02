@@ -4,6 +4,7 @@
     <Header
       title="Sustainability Indicators Repository"
       :perPage="perPage"
+      :showAdd="isAdmin"
       :showActions="isAdmin"
       :showRemove="true"
       :showImport="true"
@@ -57,35 +58,21 @@
           {{ action === 'show' ? 'Indicator' : (action === 'edit' ? 'Edit' : 'New') + ' organization' }}
         </p>
       </header>
-      <section v-if="action === 'show'" class="modal-card-body">
-        <div class="org-meta-grid">
-          <b-field label="Name">
-            <p class="field-value">{{ name }}</p>
-          </b-field>
-
-          <b-field label="Dimension">
-            <p class="field-value">{{ dimension }}</p>
-          </b-field>
-
-          <b-field label="Goal">
-            <p class="field-value">{{ goal }}</p>
-          </b-field>
-
-          <b-field label="Frequency">
-            <p class="field-value">{{ frequency }}</p>
-          </b-field>
-
-          <b-field label="Unit of measurement">
-            <p class="field-value">{{ measure }}</p>
-          </b-field>
-        </div>
-        <div class="org-lists">
+      
+      <ShowForm 
+        :fields="filteredIndicatorFields" 
+        :action="action" 
+      >
+        <template #default>
           <b-field label="Formula">
-            <p class="field-value">{{ formula }}</p>
+            <div class="org-lists">
+              <p class="field-value">{{ formula }}</p>
+            </div>
           </b-field>
-        </div>
-      </section>
-      <section v-else class="modal-card-body" >           
+        </template>
+      </ShowForm>
+
+      <section v-if="action != 'show'" class="modal-card-body" >           
         <form>
           <b-loading :is-full-page="false" v-model="isLoading"></b-loading>
           <b-field 
@@ -227,6 +214,7 @@
 import Header from '@/components/Header.vue';
 import Table from '@/components/Table.vue';
 import Pagination from '@/components/Pagination.vue';
+import ShowForm from '@/forms/ShowForm.vue';
 import axiosInstance from '@/services/axiosInstance';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
@@ -236,7 +224,8 @@ export default {
   components: {
     Header,
     Table,
-    Pagination
+    Pagination,
+    ShowForm,
   },
   data() {
     return {
@@ -284,7 +273,15 @@ export default {
         { field: 'goal', label: 'Goal', sortable: true },
         { field: 'measure', label: 'Measure', sortable: true },
         { field: 'frequency', label: 'Frequency', sortable: true }
-      ]
+      ],
+
+      indicatorFields: {
+        Name: this.name,
+        Dimension: this.dimension,
+        Goal: this.goal,
+        Frequency: this.frequency,
+        'Unit of measurement': this.measure,
+      },
     }
   },
   watch: {
@@ -322,7 +319,17 @@ export default {
         { icon: 'mdi mdi-pencil', event: 'edit', if: () => this.isAdmin },
         { icon: 'mdi mdi-delete', event: 'remove', if: () => this.isAdmin }
       ]
-    }
+    },
+    filteredIndicatorFields() {
+      let filteredFields = {};
+      for (let key in this.indicatorFields) {
+        const value = this.indicatorFields[key];
+        if (value) {
+          filteredFields[key] = value;
+        }
+      }
+      return filteredFields;
+    },
   },
   mounted: async function() {
     await this.getIndicators();
@@ -501,6 +508,15 @@ export default {
           this.measure = ind.measure;
           this.frequency = ind.frequency.charAt(0).toUpperCase() + ind.frequency.slice(1);
           this.idIndicator = ind.id;
+          if (this.action === 'show') {
+            this.indicatorFields = {
+              Name: this.name,
+              Dimension: this.dimension,
+              Goal: this.goal,
+              Frequency: this.frequency,
+              'Unit of measurement': this.measure,
+            };
+          }
           this.isModalActive = true;
         } catch (error) {
           console.log(error);
@@ -661,13 +677,6 @@ export default {
 }
 
 
-.org-meta-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1em;
-  margin-bottom: 1.5em;
-}
-
 .org-lists {
   margin-top: 1em;
 }
@@ -677,15 +686,6 @@ export default {
   color: #2c3e50;
   margin-top: 0.25em;
 }
-
-.field-list {
-  padding-left: 1.25em;
-  margin-top: 0.25em;
-  line-height: 1.5;
-}
-
-
-
 
 .custom-footer {
   justify-content: flex-end;

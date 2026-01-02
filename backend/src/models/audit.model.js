@@ -2,6 +2,7 @@ const { DataTypes, Model } = require('sequelize');
 const sequelize = require('../config/sequelize.js');
 
 const Organization = require('./organization.model.js');
+const User = require('./user.model.js');
 
 class Audit extends Model {}
 
@@ -16,18 +17,11 @@ Audit.init(
     name: {
       type: DataTypes.STRING(100),
       allowNull: false,
+      unique: true,
     },
     description: {
       type: DataTypes.STRING(200),
       allowNull: true,
-    },
-    auditor: {
-      type: DataTypes.STRING(50),
-      allowNull: false,
-    },
-    manager: {
-      type: DataTypes.SMALLINT.UNSIGNED,
-      allowNull: false,
     },
     init_date: {
       type: DataTypes.DATEONLY,
@@ -38,22 +32,43 @@ Audit.init(
       allowNull: false,
     },
     frequency: {
-      type: DataTypes.STRING(50),
+      type: DataTypes.ENUM('Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annual'),
       allowNull: false,
     },
     state: {
-      type: DataTypes.STRING(50),
+      type: DataTypes.ENUM('Not started', 'Pending', 'Evaluated', 'Closed'),
       allowNull: false,
+      defaultValue: 'Not started',
     },
-    organizationId: {
+    organization: {
       type: DataTypes.SMALLINT.UNSIGNED,
       allowNull: false,
       references: {
-            model: Organization,
-            key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'CASCADE',
+        model: Organization,
+        key: 'id',
+      },
+      onDelete: 'CASCADE',
+      onUpdate: 'CASCADE',
+    },
+    auditor: {
+      type: DataTypes.SMALLINT.UNSIGNED,
+      allowNull: false,
+      references: {
+        model: User,
+        key: 'id',
+      },
+      onDelete: 'RESTRICT',
+      onUpdate: 'CASCADE',
+    },
+    manager: {
+      type: DataTypes.SMALLINT.UNSIGNED,
+      allowNull: false,
+      references: {
+        model: User,
+        key: 'id',
+      },
+      onDelete: 'RESTRICT',
+      onUpdate: 'CASCADE',
     },
     coefficient: {
       type: DataTypes.DECIMAL(10, 2),

@@ -1,6 +1,7 @@
 const Processes = require('../models/process.model.js');
 const Users = require('../models/user.model.js');
 const Factors = require('../models/factor.model.js');
+const Audits = require('../models/audit.model.js');
 const Organizations = require('../models/organization.model.js');
 const Indicators = require('../models/indicator.model.js');
 const AuditProcess = require('../models/calculated_value_process.model.js');
@@ -123,9 +124,8 @@ async function create_process(req, res) {
 
     try {
 
-        const existingProcess = await Processes.findOne({ where: { name }, transaction });
+        const existingProcess = await Processes.findOne({ where: { name } });
         if (existingProcess) {
-            await transaction.rollback();
             return res.status(406).json({
                 message: 'Process already exists',
             });
@@ -156,13 +156,9 @@ async function create_process(req, res) {
             id: newProcess.id,
             message: 'Process created successfully',
         });
-
-        try {
-            const user = req.user;
-            await EmailService.sendAssignmentNotification(user.email, name, description, type);
-        } catch (emailError) {
-            console.error('Error sending email:', emailError);
-        }
+    
+        const user = await Users.findOne({ where: { id: responsible }});
+        await sendProcessEmail(user.email, { name, description, type }, 'assignment');
 
     } catch (error) {
         await transaction.rollback();
@@ -214,11 +210,12 @@ async function update_process(req, res) {
     const transaction = await sequelize.transaction();
 
     try {
-        const existingProcess = await Processes.findOne({ where: { id }, transaction})
+        const existingProcess = await Processes.findOne({ where: { id } })
         if (!existingProcess) {
-            await transaction.rollback();
             return res.status(404).json({ error: 'Process not found' });
         }
+
+        const oldResponsible = existingProcess.responsible;
 
         existingProcess.name = name;
         existingProcess.description = description;
@@ -251,6 +248,14 @@ async function update_process(req, res) {
         res.status(200).json({
             message: 'Process updated successfully',
         });
+
+        if (oldResponsible !== responsible) {
+            const oldUser = await Users.findOne({ where: { id: oldResponsible } });
+            const newUser = await Users.findOne({ where: { id: responsible } });
+            await sendProcessEmail(oldUser.email, { id, name, type }, 'deassignment');
+            await sendProcessEmail(newUser.email, { name, description, type }, 'assignment');
+        }
+
     } catch (error) {
         await transaction.rollback();
         console.error('Error updating process:', error);
@@ -270,9 +275,16 @@ async function delete_process(req, res) {
             return res.status(404).json({ error: 'Process not found' });
         }
 
-        const processInAudits = await AuditProcess.findOne({ where: { process: id }, transaction });
-        if (processInAudits != null && processInAudits.length > 0) {
-            return res.status(400).json({ error: 'Can not delete process because it is associated with one or more audits' });
+        const processInAudits = await AuditProcess.findAll({ where: { process: id }, transaction });
+        const dataValues = processInAudits.map(rel => rel.dataValues);
+        if (dataValues.length > 0) {
+            for (audit_procc of dataValues) {
+                const audit = await Audits.findOne({ where: { id: audit_procc.audit }, transaction });
+                if (audit.state !== 'Closed'){
+                    await transaction.rollback();
+                    return res.status(400).json({ error: 'Can not delete process because it is associated with one or more audits' });
+                }
+            }
         }
 
         await ProcessIndicatorFactor.destroy({ where: { process: id }, transaction });
@@ -281,6 +293,10 @@ async function delete_process(req, res) {
         await transaction.commit();
 
         res.status(200).json({ message: 'Process deleted successfully' });
+
+        const user = await Users.findOne({ where: { id: process.responsible }});
+        await sendProcessEmail(user.email, { id, name: process.name, type: process.type }, 'deletion');
+
     } catch (error) {
         await transaction.rollback();
         console.error('Error deleting process:', error);
@@ -310,17 +326,19 @@ async function delete_processes(req, res) {
         }
 
         const rowWithProcesses = await AuditProcess.findAll({ where: { process: foundIds }, transaction });
-        var notPossibleToDeleteIds = [];
-        if (rowWithProcesses != null && rowWithProcesses.length > 0) {
-            notPossibleToDeleteIds = rowWithProcesses.map(row => row.process);
-        }
-        const foundIdsFiltered = foundIds.filter(id => !notPossibleToDeleteIds.includes(id));
+        const dataValuesProcesses = rowWithProcesses.map(rel => rel.dataValues);
 
-        if (foundIdsFiltered.length === 0) {
-            return res.status(400).json({
-                error: 'Can not delete processes because they are associated with one or more audits',
-            });
+        var notPossibleToDeleteIds = [];
+        if (dataValuesProcesses.length > 0) {
+            for (audit_procc of dataValuesProcesses) {
+                const audit = await Audits.findOne({ where: { id: audit_procc.audit }, transaction });
+                if (audit.state !== 'Closed'){
+                    notPossibleToDeleteIds.push(audit_procc.process);
+                }
+            };
         }
+
+        const foundIdsFiltered = foundIds.filter(id => !notPossibleToDeleteIds.includes(id));
 
         // Si se encuentran algunos, entonces se eliminan
         if (foundIdsFiltered.length > 0) {
@@ -341,12 +359,17 @@ async function delete_processes(req, res) {
             res.status(200).json({ message: 'Processes deleted successfully', });
         }
 
+        for (const proc of deletedIds) {
+            const process = processes.find(p => p.id === proc);
+            const user = await Users.findOne({ where: { id: process.responsible }});
+            await sendProcessEmail(user.email, { id: proc, name: process.name, type: process.type }, 'deletion');
+        }
+
     } catch (error) {
         await transaction.rollback();
         console.error('Error deleting processes:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
-
 }
 
 async function get_organization_from_process(req, res) {
@@ -408,9 +431,38 @@ async function get_indicators_and_factors_by_process(processId) {
         return indicators;
     } catch (error) {
         console.error('Error fetching indicators:', error);
-        throw new Error();
     }
 }
+
+const sendProcessEmail = async (email, processDetails, emailType) => {
+    try {
+        switch (emailType) {
+            case 'assignment':
+                // Enviar correo de asignación de proceso
+                await EmailService.sendAssignmentProcess(email, processDetails.name, processDetails.description, processDetails.type);
+                console.log(`Assignment email sent to ${email}`);
+                break;
+            
+            case 'deassignment':
+                // Enviar correo de desasignación de proceso
+                await EmailService.sendDeassignmentProcess(email, processDetails.id, processDetails.name, processDetails.type);
+                console.log(`Deassignment email sent to ${email}`);
+                break;
+            
+            case 'deletion':
+                // Enviar correo de eliminación de proceso
+                await EmailService.sendProcessDeletion(email, processDetails.id, processDetails.name, processDetails.type);
+                console.log(`Process deletion email sent to ${email}`);
+                break;
+            
+            default:
+                console.error('Invalid email type');
+        }
+    } catch (emailError) {
+        console.error('Error sending email:', emailError);
+    }
+};
+
 
 module.exports = {
     get_processes,

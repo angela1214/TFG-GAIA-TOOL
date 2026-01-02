@@ -6,6 +6,7 @@ import indicatorRoutes from './indicators';
 import processesRoutes from './businessProcesses';
 import auditsRoutes from './audits';
 import reportsRoutes from './reports';
+import statisticsRoutes from './statistics';
 import { isAuthenticated } from '../services/auth';
 
 Vue.use(Router);
@@ -19,6 +20,7 @@ const router = new Router({
         ...processesRoutes,
         ...auditsRoutes,
         ...reportsRoutes,
+        ...statisticsRoutes,
         {
             path: '*',
             meta: { is404: true }
