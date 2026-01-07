@@ -14,7 +14,6 @@ Indicator.init(
     name: {
       type: DataTypes.STRING(200),
       allowNull: false,
-      unique: true,
     },
     dimension: {
       type: DataTypes.STRING(100),

@@ -42,18 +42,6 @@
           {{ action === 'show' ? 'Business process' : (action === 'edit' ? 'Edit' : 'New') + ' business process' }}
         </p>
       </header>
-      <!-- <section v-if="action == 'show'" class="modal-card-body">
-
-        <b-field label="Indicators">
-          <div class="selected-box">
-            <ul>
-              <li v-for="(item, index) in indicatorsSelected" :key="index">
-                {{ item.name }} ({{ item.dimension }}) - Critical factor: {{ item.factor.name }}
-              </li>
-            </ul>
-          </div>
-        </b-field>
-      </section> -->
       <ShowForm 
         :action="action" 
         :fields="filteredProcessFields"
@@ -266,8 +254,18 @@ export default {
     rowActions() {
       return [
         { icon: 'mdi mdi-eye', event: 'show' },
-        { icon: 'mdi mdi-pencil', event: 'edit', if: () => this.isAdmin },
-        { icon: 'mdi mdi-delete', event: 'remove', if: () => this.isAdmin }
+        { 
+          icon: 'mdi mdi-pencil', 
+          event: 'edit', 
+          disabledCondition: (row) => (row.edit_process === false),
+          if: () => this.isAdmin
+        },
+        { 
+          icon: 'mdi mdi-delete',
+          event: 'remove', 
+          disabledCondition: (row) => (row.remove_process === false),
+          if: () => this.isAdmin
+        }
       ]
     },
     filteredProcessFields() {
@@ -517,8 +515,7 @@ export default {
             Responsible: this.responsible,
             Organization: this.selectedOrganizationName,
           }  
-        }
-        
+        }        
         this.isModalActive = true;
       } catch (error) {
         console.log(error);
@@ -544,7 +541,8 @@ export default {
           await this.getProcesses();
         }
       } catch (error) {
-        console.log(error);
+        const message = error.response?.data?.error;
+        this.showError(message);
       }
     },
     getProcesses: async function () {
@@ -600,6 +598,13 @@ export default {
         this.isLoading = false;
         this.handleErrors(error);
       }
+    },
+    showError: function(error) {
+      this.$buefy.snackbar.open({
+        message: error,
+        type: 'is-danger',
+        duration: 5000,
+      });
     },
     handleErrors: function (error) {
       if (!error.response) {

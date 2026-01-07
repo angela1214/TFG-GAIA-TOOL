@@ -15,7 +15,6 @@ Process.init(
         name: {
             type: DataTypes.STRING(70),
             allowNull: false,
-            unique: true,
         },
         description: {
             type: DataTypes.STRING(200),

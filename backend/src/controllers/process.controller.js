@@ -9,6 +9,7 @@ const ProcessIndicatorFactor = require('../models/process_indicator_factor.model
 const EmailService = require('../services/mailer');
 const sequelize = require('../config/sequelize.js');
 const handleValidation = require('../validators/handleValidations.js');
+const {Op} = require('sequelize');
 
 async function get_processes(req, res) {
 
@@ -21,8 +22,10 @@ async function get_processes(req, res) {
     const allowedSortFields = ['id', 'name', 'type', 'responsible'];
     const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'id';
 
+    const includeDeleted = req.query.includeDeleted === 'true';
     try {
         const { rows: processes, count } = await Processes.findAndCountAll({
+            where: includeDeleted ? {} : { deleted_at: null},
             limit: perPage,
             offset: offset,
             order: [[orderField, sortOrder]],
@@ -40,6 +43,9 @@ async function get_processes(req, res) {
                 // Responsible
                 const user = await Users.findOne({ where: { id: proc.responsible }});
                 proc.dataValues.responsible = user ? user.name : null;
+                // Auditorias
+                proc.dataValues.edit_process = await can_edit_process(proc);
+                proc.dataValues.remove_process = await can_remove_process(proc);
             })
         )
         res.status(200).json({
@@ -123,13 +129,6 @@ async function create_process(req, res) {
     const transaction = await sequelize.transaction();
 
     try {
-
-        const existingProcess = await Processes.findOne({ where: { name } });
-        if (existingProcess) {
-            return res.status(406).json({
-                message: 'Process already exists',
-            });
-        }
 
         // Crear proceso
         const newProcess = await Processes.create(
@@ -215,6 +214,13 @@ async function update_process(req, res) {
             return res.status(404).json({ error: 'Process not found' });
         }
 
+        const editProcess = await can_edit_process(proc);
+        if (editProcess) {
+            return res.status(400).json({
+                error: "It isn't possible to update a process which take part in a active audit"
+            })
+        }
+
         const oldResponsible = existingProcess.responsible;
 
         existingProcess.name = name;
@@ -280,15 +286,14 @@ async function delete_process(req, res) {
         if (dataValues.length > 0) {
             for (audit_procc of dataValues) {
                 const audit = await Audits.findOne({ where: { id: audit_procc.audit }, transaction });
-                if (audit.state !== 'Closed'){
+                if (audit.state !== 'Closed' && audit.state !== 'Not evaluated'){
                     await transaction.rollback();
-                    return res.status(400).json({ error: 'Can not delete process because it is associated with one or more audits' });
+                    return res.status(400).json({ error: 'Can not delete process because it is associated with one or more active audits' });
                 }
             }
         }
 
-        await ProcessIndicatorFactor.destroy({ where: { process: id }, transaction });
-        await Processes.destroy({ where: { id } , transaction});
+        await process.update({ deleted_at: new Date() }, { transaction });
 
         await transaction.commit();
 
@@ -305,7 +310,6 @@ async function delete_process(req, res) {
 }
 
 async function delete_processes(req, res) {
-
     const { ids } = req.body;
 
     if (!Array.isArray(ids) || ids.length === 0) {
@@ -320,57 +324,72 @@ async function delete_processes(req, res) {
         const foundIds = processes.map(proc => proc.id);
         const notFoundIds = ids.filter(id => !foundIds.includes(id));
 
-        // Si no se encuentra ningun id
         if (foundIds.length === 0) {
+            await transaction.rollback();
             return res.status(404).json({ error: 'No processes found for the provided ids' });
         }
 
+        // Verificar si hay auditorías que bloquean la eliminación
         const rowWithProcesses = await AuditProcess.findAll({ where: { process: foundIds }, transaction });
-        const dataValuesProcesses = rowWithProcesses.map(rel => rel.dataValues);
+        const notPossibleToDeleteIds = [];
 
-        var notPossibleToDeleteIds = [];
-        if (dataValuesProcesses.length > 0) {
-            for (audit_procc of dataValuesProcesses) {
-                const audit = await Audits.findOne({ where: { id: audit_procc.audit }, transaction });
-                if (audit.state !== 'Closed'){
-                    notPossibleToDeleteIds.push(audit_procc.process);
-                }
-            };
+        for (const rel of rowWithProcesses) {
+            const audit = await Audits.findOne({ where: { id: rel.audit }, transaction });
+            if (audit.state !== 'Closed' && audit.state !== 'Not evaluated') {
+                notPossibleToDeleteIds.push(rel.process);
+            }
         }
 
         const foundIdsFiltered = foundIds.filter(id => !notPossibleToDeleteIds.includes(id));
 
-        // Si se encuentran algunos, entonces se eliminan
+        // Soft delete
         if (foundIdsFiltered.length > 0) {
-            await ProcessIndicatorFactor.destroy({ where: { process: foundIdsFiltered }, transaction });
-            await Processes.destroy({ where: { id: foundIdsFiltered }, transaction });
+            await Processes.update(
+                { deleted_at: new Date() },
+                { where: { id: foundIdsFiltered }, transaction }
+            );
         }
 
         await transaction.commit();
 
-        if (notFoundIds.length > 0) {
-            res.status(200).json({
-                message: 'Some processes were not found',
-                deletedIds: foundIdsFiltered,
-                notFoundIds: notFoundIds,
-                notPossibleToDelete: notPossibleToDeleteIds,
-            });
-        } else {
-            res.status(200).json({ message: 'Processes deleted successfully', });
+        // Preparar respuesta
+        const response = {
+            deletedIds: foundIdsFiltered,
+            notFoundIds,
+            notPossibleToDelete: notPossibleToDeleteIds,
+        };
+
+        // Enviar emails **fuera de la transacción**
+        for (const procId of foundIdsFiltered) {
+            const process = processes.find(p => p.id === procId);
+            const user = await Users.findOne({ where: { id: process.responsible }});
+            if (user) {
+                await sendProcessEmail(user.email, { id: procId, name: process.name, type: process.type }, 'deletion');
+            }
         }
 
-        for (const proc of deletedIds) {
-            const process = processes.find(p => p.id === proc);
-            const user = await Users.findOne({ where: { id: process.responsible }});
-            await sendProcessEmail(user.email, { id: proc, name: process.name, type: process.type }, 'deletion');
+        if (deletedIds.length > 0){
+            res.status(200).json({
+                message: 'Processes deleted successfully',
+                ...response
+            });
+        } else {
+            res.status(406).json({
+                error: 'No process could be deleted',
+                ...response
+            })
         }
 
     } catch (error) {
-        await transaction.rollback();
+        // Solo rollback si aún no se ha hecho commit
+        if (!transaction.finished) {
+            await transaction.rollback();
+        }
         console.error('Error deleting processes:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
 }
+
 
 async function get_organization_from_process(req, res) {
 
@@ -463,6 +482,33 @@ const sendProcessEmail = async (email, processDetails, emailType) => {
     }
 };
 
+async function can_edit_process(process) {
+    const audits = await AuditProcess.findAll({ where: { process: process.id }});
+    if (audits && audits.length > 0){
+        for (const aud of audits){
+            const id = aud.dataValues.audit;
+            const audit = await Audits.findAll({ where: { id, state: { [Op.notIn]: ['Not Started', 'Pending'] }}});
+            if (audit.length > 0){
+                return false;
+            }
+        }
+    }
+    return true;
+};
+
+async function can_remove_process(process) {
+    const processInAudits = await AuditProcess.findAll({ where: { process: process.id } });
+    const dataValues = processInAudits.map(rel => rel.dataValues);
+    if (dataValues.length > 0) {
+        for (audit_procc of dataValues) {
+            const audit = await Audits.findOne({ where: { id: audit_procc.audit } });
+            if (audit.state !== 'Closed' && audit.state !== 'Not evaluated'){
+                return false;
+            }
+        }
+    }
+    return true;
+};
 
 module.exports = {
     get_processes,
@@ -473,4 +519,5 @@ module.exports = {
     delete_processes,
     get_organization_from_process,
     get_indicators_from_process,
+    get_indicators_and_factors_by_process,
 }

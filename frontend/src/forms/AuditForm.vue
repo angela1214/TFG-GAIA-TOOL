@@ -327,11 +327,13 @@ export default {
   watch: {
     id_audit: async function(newId) {
       if (this.action != '') {
+        await this.getProcesses(true);
         await this.getAudit(newId);
       }
     },
-    action: function(newVal) {
+    action: async function(newVal) {
       if (newVal == 'add') {
+          await this.getProcesses(false);
           this.isModalActive = true;
       }
     },
@@ -394,7 +396,6 @@ export default {
     this.userId = localStorage.getItem('id');
     await this.getOrganizations();
     await this.getUsers();
-    await this.getProcesses();
   },
   methods: {
     getUsers: async function() {
@@ -423,9 +424,13 @@ export default {
         console.log(error);
       }
     },
-    getProcesses: async function() {
+    getProcesses: async function(withDeleted) {
       try {
-        const response = await axiosInstance.get(`/processes`, {
+        let params = '';
+        if (withDeleted) {
+          params = '?includeDeleted=true';
+        }
+        const response = await axiosInstance.get(`/processes${params}`, {
           params: {
             page: 1,
             perPage: 10000,

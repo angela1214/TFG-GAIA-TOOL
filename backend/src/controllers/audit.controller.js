@@ -9,6 +9,7 @@ const AuditProcessIndicator = require('../models/calculated_value_indicator.mode
 const AuditProcessMatrix = require('../models/calculated_element_matrix_saaty.model.js');
 const AuditProcess = require('../models/calculated_value_process.model.js');
 const EmailService = require('../services/mailer');
+const { get_indicators_and_factors_by_process } = require('./process.controller.js');
 
 async function get_audits(req, res) {
     
@@ -636,6 +637,38 @@ async function addAuditDetails(audits) {
     return audits;
 };
 
+async function get_processes_from_audit(req, res) {
+    const { id } = req.params;
+
+    try {
+        const auditProcess = await AuditProcess.findAll({ where: { audit: id }});
+
+        if (auditProcess.length === 0) {
+            return res.status(404).json({ error: 'No processes found for this audit' });
+        }
+
+        const processes = await Promise.all(
+            auditProcess.map(async (process) => {
+                const processId = process.dataValues.process;
+                const detailsProcess = await Process.findOne({ where: { id: processId } });
+                const indicators = await get_indicators_and_factors_by_process(processId);
+                return {
+                    processId: detailsProcess.id,
+                    processName: detailsProcess.name,
+                    processIndex: process.dataValues.sustainability_index,
+                    indicators: indicators,
+                }
+            }
+        ));
+
+        res.status(200).json(processes);
+
+    } catch (error) {
+        console.error('Error fetching processes:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+}
+
 module.exports = {
     get_audits,
     get_my_audits,
@@ -645,6 +678,6 @@ module.exports = {
     delete_audit,
     update_audit,
     evaluate_audit,
-    // get_evaluation_audit,
     close_audit,
+    get_processes_from_audit,
 };

@@ -2,6 +2,7 @@ const Indicators = require('../models/indicator.model.js');
 const sequelize = require('../config/sequelize.js');
 const handleValidation = require('../validators/handleValidations.js');
 const ProcessIndicatorFactor = require('../models/process_indicator_factor.model.js');
+const Processes = require('../models/process.model.js')
 
 async function get_indicators(req, res) {
 
@@ -13,9 +14,12 @@ async function get_indicators(req, res) {
 
     const allowedSortFields = ['id', 'name', 'dimension', 'goal','measure','frequency'];
     const orderField = allowedSortFields.includes(sortBy) ? sortBy : 'id';
+
+    const includeDeleted = req.query.includeDeleted === 'true';
     
     try {
         const { rows: indicators, count } = await Indicators.findAndCountAll({
+            where: includeDeleted ? {} : { deleted_at: null},
             limit: perPage,
             offset: offset,
             order: [[orderField, sortOrder]],
@@ -57,13 +61,6 @@ async function create_indicator(req, res) {
     const { name, dimension, formula, goal, measure, frequency } = req.body;
 
     try {
-        const existingInd = await Indicators.findOne({ where: { name } });
-        if (existingInd) {
-            return res.status(406).json({
-                message: 'Indicator already exists',
-            });
-        }
-
         const newIndicator = await Indicators.create(
             { name, dimension, formula, goal, measure, frequency }
         );
@@ -110,32 +107,40 @@ async function update_indicator(req, res) {
 async function delete_indicator(req, res) {
     const { id } = req.params;
 
-
     try {
         const indicator = await Indicators.findOne({ where: { id } });
         if (!indicator) {
             return res.status(404).json({ error: 'Indicator not found' });
         }
 
-        const indicators = await ProcessIndicatorFactor.findAll({ where: { indicator: id } })
+        const relations = await ProcessIndicatorFactor.findAll({ where: { indicator: id } });
 
-        if (indicators.length > 0) {
-            return res.status(400).json({
-                error: 'Can not delete indicator because it is associated with one or more processes',
+        if (relations.length > 0) {
+            const processIds = relations.map(r => r.process);
+            const activeProcesses = await Processes.findAll({
+                where: { 
+                    id: processIds,
+                    deleted_at: null
+                }
             });
+
+            if (activeProcesses.length > 0) {
+                return res.status(400).json({
+                    error: 'Cannot delete indicator because it is associated with one or more active processes',
+                });
+            }
         }
 
-        await Indicators.destroy({ where: { id } });
+        await indicator.update({ deleted_at: new Date() });
 
-        res.status(200).json({
-            message: 'Indicator deleted successfully',
-        });
+        res.status(200).json({ message: 'Indicator deleted successfully' });
 
     } catch (error) {
         console.error('Error deleting indicator:', error);
-        res.status(500).json({ error: 'Internal server error' })
+        res.status(500).json({ error: 'Internal server error' });
     }
 }
+
 
 async function delete_indicators(req, res) {
     const { ids } = req.body;

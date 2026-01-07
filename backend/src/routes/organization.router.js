@@ -20,4 +20,6 @@ router.get('/organizations/:id/factors', checkUser(), organizationController.get
 
 router.delete('/organizations', checkUserRole('chief_auditor'), organizationController.delete_organizations);
 
+router.get('/organizations/:id/audits', checkUser(), organizationController.get_audits_from_organization);
+
 module.exports = router;

@@ -22,6 +22,6 @@ router.post('/audits/:id/evaluation', checkUser(), auditsValidator, auditControl
 
 router.post('/audits/:id/close', checkUserRole('chief_auditor'), auditController.close_audit);
 
-// router.get('/audits/:id/evaluation', checkUser(), auditController.get_evaluation_audit);
+router.get('/audits/:id/processes', checkUser(), auditController.get_processes_from_audit);
 
 module.exports = router;

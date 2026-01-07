@@ -42,8 +42,7 @@ CREATE TABLE `indicators` (
   `measure` varchar(80) NOT NULL,
   `frequency` ENUM('Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annual') NOT NULL,
   `deleted_at` DATETIME DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE(`name`)
+  PRIMARY KEY (`id`)
 );
 
 -- BUSINESS PROCESSES
@@ -55,8 +54,7 @@ CREATE TABLE `processes` (
   `responsible` SMALLINT UNSIGNED NOT NULL,
   `deleted_at` DATETIME DEFAULT NULL,
   CONSTRAINT fk_responsible FOREIGN KEY (`responsible`) REFERENCES users(`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  PRIMARY KEY (`id`),
-  UNIQUE(`name`)
+  PRIMARY KEY (`id`)
 );
 
 -- AUDITS
@@ -95,7 +93,7 @@ CREATE TABLE `process_indicator_factor` (
   `factor` SMALLINT UNSIGNED NOT NULL,
   `indicator` SMALLINT UNSIGNED NOT NULL,
   `process` SMALLINT UNSIGNED NOT NULL,
-  CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES processes(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES processes(`id`) ON DELETE NO ACTION ON UPDATE CASCADE,
   CONSTRAINT fk_indicator FOREIGN KEY (`indicator`) REFERENCES indicators(`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT fk_factor FOREIGN KEY (`factor`) REFERENCES factors(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   PRIMARY KEY (`process`, `indicator`, `factor`)

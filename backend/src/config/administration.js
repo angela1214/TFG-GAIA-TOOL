@@ -67,7 +67,7 @@ async function createAdminUser() {
           dataAuditsFinished.map( async (audit) => {
             if (audit.state === 'Evaluated') {
               await Audits.update({ state: 'Closed' }, { where: { id: audit.id } });
-            } else {
+            } else if (audit.state !== 'Closed') {
               await Audits.update({ state: 'Not evaluated' }, { where: { id: audit.id } });
             }
             const auditor = await User.findOne({ where: { id: audit.auditor } });

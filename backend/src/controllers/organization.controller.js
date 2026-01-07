@@ -4,6 +4,7 @@ const sequelize = require('../config/sequelize.js');
 const handleValidation = require('../validators/handleValidations.js');
 const Process = require('../models/process.model.js');
 const ProcessIndicatorFactor = require('../models/process_indicator_factor.model.js');
+const Audits = require('../models/audit.model.js');
 
 async function get_organizations(req, res) {
 
@@ -296,6 +297,20 @@ async function get_factors(req, res) {
     }
 }
 
+async function get_audits_from_organization(req, res){
+
+    const { id } = req.params;
+
+    try {
+        const audits = await Audits.findAll({ where: { organization: id, state: 'Closed' }});
+        res.status(200).json({audits});
+    } catch (error) {
+        console.error('Error fetching audits: ', error);
+        res.status(500).json({error: 'Internal server error'})
+    }
+}
+
+
 module.exports = {
     get_organizations,
     get_organization,
@@ -304,5 +319,6 @@ module.exports = {
     delete_organization,
     delete_organizations,
     get_factors_organization,
-    get_factors
+    get_factors,
+    get_audits_from_organization
 };
