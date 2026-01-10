@@ -110,7 +110,8 @@ async function get_pending_audits(req, res) {
         const { rows: audits, count } = await Audits.findAndCountAll({
             where: { 
                 auditor: user.id,
-                end_date: { [Op.gt]: today }
+                end_date: { [Op.gt]: today },
+                state: 'Pending'
             },
             limit: perPage,
             offset: offset,
@@ -415,7 +416,7 @@ async function evaluate_audit(req, res) {
         for (const p of Object.keys(processes)) {
             for (const i of processes[p].indicators) {
                 if (typeof i.real_value !== 'number' || typeof i.ideal_value !== 'number') {
-                    res.status(400).json({ error: { indicators: 'Indicators real and ideal values must be numbers' } })
+                    return res.status(400).json({ error: { indicators: 'Indicators real and ideal values must be numbers' } });
                 }
             }
         }
@@ -424,13 +425,13 @@ async function evaluate_audit(req, res) {
             for (const f of m) {
                 for (const e of f) {
                     if (typeof e !== 'number') {
-                        res.status(400).json({ error: { matrix_satty: 'The elements of Satty matrix must be numbers' } })
+                        return res.status(400).json({ error: { matrix_satty: 'The elements of Satty matrix must be numbers' } });
                     }
                 }
             }
         }
     } catch (error) {
-        res.status(400).json({ error: 'Invalid arguments' })
+        return res.status(400).json({ error: 'Invalid arguments' });
     }
 
     const transaction = await sequelize.transaction();
@@ -442,50 +443,55 @@ async function evaluate_audit(req, res) {
         let normalized_value;
         for (const p of Object.keys(processes)) {
             for (const i of processes[p].indicators) {
-                if (i.goal.toLowerCase() == 'maximize') {
-                    if (i.ideal_value != 0) {
+                if (i.goal.toLowerCase() === 'maximize') {
+                    if (i.ideal_value !== 0) {
                         normalized_value = i.real_value / i.ideal_value;
                         if (normalized_value > 1) normalized_value = 1;
                         i.normalized_value = normalized_value;
                     } else {
-                        error = `Ilegal argument: ideal value of indicator ${i.id} cann't be 0`
+                        error = `Ilegal argument: ideal value of indicator ${i.id} cann't be 0`;
                     }
-                } else if (i.goal.toLowerCase() == 'minimize') {
-                    if (i.real_value != 0) {
+                } else if (i.goal.toLowerCase() === 'minimize') {
+                    if (i.real_value !== 0) {
                         normalized_value = i.ideal_value / i.real_value;
                         if (normalized_value > 1) normalized_value = 1;
                         i.normalized_value = normalized_value;
                     } else {
-                        error = `Ilegal argument: real value of indicator ${i.id} cann't be 0`
+                        error = `Ilegal argument: real value of indicator ${i.id} cann't be 0`;
                     }
                 }
-                if (error != '') {
-                    res(400).json({ error: error });
-                } else {
+                if (error !== '') {
+                    await transaction.rollback();
+                    return res.status(400).json({ error });
+                }
 
-                    relations = await AuditProcessIndicator.findAll({where:{
+                const relations = await AuditProcessIndicator.findAll({
+                    where: {
                         audit: id,
                         process: processes[p].id,
                         indicator: i.id,
-                    }}, {transaction});
+                    },
+                    transaction
+                });
 
-                    if (relations.length > 0) {
-                        await AuditProcessIndicator.destroy({where:{
+                if (relations.length > 0) {
+                    await AuditProcessIndicator.destroy({
+                        where: {
                             audit: id,
                             process: processes[p].id,
                             indicator: i.id,
-                        }}, {transaction});
-                    }
-                    
-                    await AuditProcessIndicator.create({
-                        audit: id,
-                        process: processes[p].id,
-                        indicator: i.id,
-                        real_value: i.real_value,
-                        ideal_value: i.ideal_value,
-                        normalized_value
-                    }, { transaction });
+                        },
+                        transaction
+                    });
                 }
+                await AuditProcessIndicator.create({
+                    audit: id,
+                    process: processes[p].id,
+                    indicator: i.id,
+                    real_value: i.real_value,
+                    ideal_value: i.ideal_value,
+                    normalized_value
+                }, { transaction });
             }
         }
 
@@ -494,11 +500,10 @@ async function evaluate_audit(req, res) {
             const mat = matrix[p];
             let proc = processes.find(proc => proc.name === p);
 
-            // Peso Wji
             let total = 0;
             for (const fila of mat) {
                 let weight = 0;
-                fila.forEach((el, index) => {
+                fila.forEach(el => {
                     weight += el;
                 });
                 total += weight;
@@ -512,29 +517,26 @@ async function evaluate_audit(req, res) {
 
                     proc.indicators[index_c].weight = el / total;
 
-                    await AuditProcessMatrix.destroy(
-                        { where: {
+                    await AuditProcessMatrix.destroy({
+                        where: {
                             audit: parseInt(id, 10),
                             process: proc.id,
                             column_ind: proc.indicators[index_f].id,
                             row_ind: proc.indicators[index_c].id,
-                        }, transaction},
-                    )
+                        },
+                        transaction
+                    });
 
-                    await AuditProcessMatrix.create(
-                    {
+                    await AuditProcessMatrix.create({
                         audit: parseInt(id, 10),
                         process: proc.id,
                         column_ind: proc.indicators[index_f].id,
                         row_ind: proc.indicators[index_c].id,
                         element: el
-                    },
-                    { transaction }
-                    );
+                    }, { transaction });
                 }
             }
 
-            // Indices
             for (const fila of mat) {
                 let indiceSup = 0;
                 fila.forEach((el, index) => {
@@ -547,18 +549,23 @@ async function evaluate_audit(req, res) {
         for (const p of Object.keys(processes)) {
             await AuditProcess.update(
                 { sustainability_index: processes[p].index },
-                { where: { audit: id, process: processes[p].id }, transaction },
+                { where: { audit: id, process: processes[p].id }, transaction }
             );
 
             for (const i of processes[p].indicators) {
                 await AuditProcessIndicator.update(
                     { weight: parseFloat(i.weight.toFixed(2)) },
-                    { where: { audit: parseInt(id, 10), process: processes[p].id, indicator: i.id }, transaction }
-                )
+                    {
+                        where: {
+                            audit: parseInt(id, 10),
+                            process: processes[p].id,
+                            indicator: i.id
+                        },
+                        transaction
+                    }
+                );
             }
         }
-
-        // Calculo del coeficiente
         const process_length = processes.length;
         let indexes = 0;
         for (const p of Object.keys(processes)) {
@@ -566,10 +573,10 @@ async function evaluate_audit(req, res) {
         }
 
         let coeff = indexes / process_length;
-        results = {
+        const results = {
             coefficient: coeff,
-            processes: processes,
-        }
+            processes
+        };
 
         await Audits.update(
             { state: 'Evaluated', coefficient: coeff },
@@ -580,7 +587,7 @@ async function evaluate_audit(req, res) {
 
         await transaction.commit();
 
-        res.status(200).json({ message: 'Audit evaluated successfully', results: results });
+        res.status(200).json({ message: 'Audit evaluated successfully', results });
 
         const user = await Users.findOne({ where: { id: audit.manager }});
         await EmailService.sendAuditEvaluatedNotification(user.email, id, audit.name);

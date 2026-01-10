@@ -21,7 +21,6 @@
             @show="formAuditForShow"
           />
           <Pagination
-            v-if="activeTab == 0"
             class="custom-pagination"
             :total="totalAll"
             :perPage="perPage"
@@ -42,7 +41,6 @@
             @close="closeAudit"
           />
           <Pagination
-            v-if="activeTab == 1"
             class="custom-pagination"
             :total="totalMine"
             :perPage="perPage"
@@ -61,7 +59,6 @@
             @evaluate="evaluate"
           />
           <Pagination
-            v-if="activeTab == 2"
             class="custom-pagination"
             :total="totalPending"
             :perPage="perPage"

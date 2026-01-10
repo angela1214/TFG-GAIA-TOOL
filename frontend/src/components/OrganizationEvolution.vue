@@ -15,11 +15,23 @@
     </div>
     <div v-if="audits?.length > 0" class="graphic-container">
       <h4>Amount of audits: {{ auditsLength }}</h4>
+      <div style="display: flex; align-items: baseline;">
+        <h4 style="margin-right:20px">Evolution of sustainability index</h4>
+        <b-select
+          :disabled="!isAdmin"
+          v-model="numAudit"
+        >
+          <option
+            v-for="n in options"
+            :key="n"
+            :value="n"
+          >
+            {{ n }} audits
+          </option>
+        </b-select>
+      </div>
       <div class="graphics-chart">
-        <div class="bar-chart-container">
-          <h4>Evolution of sustainability index ({{ numAudit }} audits)</h4>
-          <bar-chart class="bar-chart" :data="barChartData" :options="barChartOptions" />
-        </div>
+        <bar-chart class="bar-chart" :data="barChartData" :options="barChartOptions" />
       </div>
     </div>
   </div>
@@ -41,6 +53,7 @@ export default {
   },
   data() {
     return {
+      userRole: localStorage.getItem('role'),
       organizations: [],
       orgSelected: null,
       auditsLength: null,
@@ -56,8 +69,8 @@ export default {
             data: [],  // Índices de sostenibilidad
             backgroundColor: '#36A2EB', // Color de las barras
             hoverBackgroundColor: '#FF6384', // Color al pasar el ratón
-            categoryPercentage: 0.5,
-            barPercentage: 0.5
+            categoryPercentage: 0.7, // ← ocupa el 80% del espacio de la categoría
+            barPercentage: 0.9  
           }
         ]
       },
@@ -77,8 +90,14 @@ export default {
             }
           }
         }
-      }
+      },
+      options: [5, 10, 25, 50, 100],
     };
+  },
+  computed: {
+    isAdmin() {
+      return this.userRole === 'admin' || this.userRole === 'chief_auditor';
+    },
   },
   mounted: async function() {
     await this.getOrganizations();
@@ -87,6 +106,9 @@ export default {
     orgSelected: async function() {
       await this.getAudits();
     },
+    numAudit: async function() {
+      await this.getAudits();
+    }
   },
   methods: {
     getOrganizations: async function() {
@@ -135,8 +157,8 @@ export default {
             data: sustainabilityIndexes,  // Índices de sostenibilidad
             backgroundColor: '#36A2EB',  // Color de las barras
             hoverBackgroundColor: '#FF6384', // Color al pasar el ratón
-            categoryPercentage: Math.min(0.6, 4 / this.audits.length),
-            barPercentage: 0.5
+            categoryPercentage: 0.7, // ← ocupa el 80% del espacio de la categoría
+            barPercentage: 0.9  
           }
         ]
       };
@@ -146,10 +168,11 @@ export default {
 };
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .two-select{
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: grid;  
+  grid-template-columns: 1fr;  
+  grid-template-columns: 1fr;
 }
 
 .form-container {
@@ -172,6 +195,8 @@ export default {
   background-color: #ffffff;
   border-radius: 8px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .graphics-chart{

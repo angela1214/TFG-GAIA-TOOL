@@ -498,7 +498,8 @@ export default {
         this.isLoading = false;
         this.finished = true;
       } catch(error){
-        console.log(error)
+        console.log(error);
+        this.isLoading = false;
       }
     },
     showError: function(error) {

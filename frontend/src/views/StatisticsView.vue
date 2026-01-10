@@ -12,20 +12,21 @@
         <b-menu class="menu-audits">
           <b-menu-list label="Menu">
             <b-menu-item 
-              icon="information-outline" 
+              icon="eye-outline" 
               label="View audit details"
               @click="actionMenu(0)"
               >
             </b-menu-item>
             <b-menu-item 
-              icon="account" 
+              icon="chart-line" 
               label="Organization evolution"
               @click="actionMenu(1)"
               >
             </b-menu-item>
             <b-menu-item 
-              icon="cellphone-link" 
-              label="Comparation audit"
+              v-if="isAdmin"
+              icon="compare" 
+              label="Audit comparation"
               @click="actionMenu(2)"
               >
             </b-menu-item>
@@ -42,6 +43,14 @@
         <CompareAudits
           v-if="compareAudits"
         />
+        <div v-if="!showAuditDetails && !showOrganizationEvolution && !compareAudits">
+          <h5 style="margin-bottom: 10px">View audit details</h5>
+          <span>Here you can see detailed information about a selected audit, including the covered dimensions, the number of critical factors, and a comparison of the sustainability indices of the involved processes.</span>
+          <h5 style="margin-bottom: 10px; margin-top: 20px;">Organization evolution</h5>
+          <span>This section shows the historical evolution of an organization, including sustainability indices and trends over time.</span>
+          <h5 v-if="isAdmin" style="margin-bottom: 10px; margin-top: 20px;">Compare audits</h5>
+          <span>Use this section to compare two audits side by side, examining processes, indicators, and global coefficients.</span>
+        </div>
       </div>
   </div>
   </section>
@@ -63,10 +72,16 @@ export default {
   },
   data() {
     return {
+      userRole: localStorage.getItem('role'),
       showAuditDetails: false,
       showOrganizationEvolution: false,
       compareAudits: false,
     }
+  },
+  computed: {
+    isAdmin() {
+      return this.userRole === 'admin' || this.userRole === 'chief_auditor';
+    },
   },
   methods: {
     actionMenu: function(action) {

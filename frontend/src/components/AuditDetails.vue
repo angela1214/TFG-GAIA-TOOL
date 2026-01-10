@@ -97,7 +97,9 @@ export default {
             label: 'Sustainability Index', // Etiqueta de la barra
             data: [],  // Índices de sostenibilidad
             backgroundColor: '#36A2EB', // Color de las barras
-            hoverBackgroundColor: '#FF6384' // Color al pasar el ratón
+            hoverBackgroundColor: '#FF6384', // Color al pasar el rató
+            categoryPercentage: 0.7, // ← ocupa el 80% del espacio de la categoría
+            barPercentage: 0.9  
           }
         ]
       },
@@ -243,7 +245,9 @@ export default {
             label: 'Sustainability Index', // Etiqueta de la barra
             data: sustainabilityIndexes,  // Índices de sostenibilidad
             backgroundColor: '#36A2EB',  // Color de las barras
-            hoverBackgroundColor: '#FF6384' // Color al pasar el ratón
+            hoverBackgroundColor: '#FF6384', // Color al pasar el ratón
+            categoryPercentage: 0.7, // ← ocupa el 80% del espacio de la categoría
+            barPercentage: 0.9  
           }
         ]
       };
@@ -289,6 +293,8 @@ export default {
   background-color: #ffffff;
   border-radius: 8px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .graphics-chart{

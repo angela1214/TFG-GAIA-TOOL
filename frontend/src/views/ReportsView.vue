@@ -232,6 +232,8 @@ export default {
             }
           });
           this.allAudits = response.data?.data;
+          this.currentPage = response.data?.currentPage;
+          this.total = response.data?.total;
       } catch (error) {
           console.log(error);
           this.handleErrors(error);
