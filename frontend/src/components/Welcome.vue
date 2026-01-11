@@ -6,7 +6,7 @@
     </div>
     <div class="carousel">
       <b-carousel>
-        <b-carousel-item v-for="(item, i) in 6" :key="i">
+        <b-carousel-item v-for="(item, i) in 5" :key="i">
           <b-image class="image" :src="getImgUrl(i)"></b-image>
         </b-carousel-item>
       </b-carousel>
@@ -23,12 +23,12 @@ export default {
     };
   },
   methods: {
-    getImgUrl(value) {
-      return `https://picsum.photos/id/43${value}/1230/500`
-    }
-    // getImgUrl(index) {
-    //   return require(`/src/assets/images/image${index}.png`);
+    // getImgUrl(value) {
+    //   return `https://picsum.photos/id/43${value}/1230/500`
     // }
+    getImgUrl(index) {
+      return require(`/src/assets/images/image${index}.png`);
+    }
   }
 }
 </script>
