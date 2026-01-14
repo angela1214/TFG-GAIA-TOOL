@@ -70,7 +70,7 @@
         <form>
           <b-loading :is-full-page="false" v-model="isLoading"></b-loading>
           <b-field 
-            label="Name" 
+            label="Name *" 
             for="name"
             :type="messageName != '' ? 'is-danger': ''"
             :message=messageName
@@ -100,7 +100,7 @@
             </b-input>
           </b-field>
           <b-field 
-            label="Country" 
+            label="Country *" 
             for="country"            
             :type="messageCountry != '' ? 'is-danger': ''"
             :message=messageCountry
@@ -127,7 +127,7 @@
             </b-select>
           </b-field>
           <b-field 
-            label="Sector" 
+            label="Sector *" 
             for="sector"
             :type="messageSector != '' ? 'is-danger': ''"
             :message=messageSector
@@ -166,7 +166,7 @@
             </b-select>
           </b-field>
           <b-field
-            label="Website"
+            label="Website *"
             for="website"
             :type="messageWebsite != '' ? 'is-danger': ''"
             :message=messageWebsite
@@ -185,7 +185,7 @@
             </b-input>
           </b-field>
           <div>
-            <label for="osGoals" style="font-weight: 700;">Organization's Strategic Goals</label>
+            <label for="osGoals" style="font-weight: 700;">Organization's Strategic Goals *</label>
             <div class="tags" style="display: block; margin-top: 0.5em;">
               <b-tag 
                 v-for="(tag, index) in goals" 
@@ -214,7 +214,7 @@
             </div>
           </div>
           <div>
-            <label for="csFactor" style="font-weight: 700;">Critical Success Factors</label>
+            <label for="csFactor" style="font-weight: 700;">Critical Success Factors *</label>
             <div class="tags" style="display: block; margin-top: 0.5em;">
               <b-tag
                 v-for="(tag, index) in factors" 

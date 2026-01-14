@@ -45,7 +45,7 @@
         <b-loading :is-full-page="false" v-model="isLoading"></b-loading>
 
         <b-field
-          label="Name"
+          label="Name *"
           for="name"
           :type="messageName != '' ? 'is-danger' : ''"
           :message="messageName"
@@ -70,7 +70,7 @@
           ></b-input>
         </b-field>
 
-        <b-field label="Organization" for="organization">
+        <b-field label="Organization *" for="organization">
           <b-select id="organization" v-model="organization" placeholder="Select a organization">
             <option v-for="(value, index) in organizations" :value="value.id">
               {{ value.name }}
@@ -79,7 +79,7 @@
         </b-field>
 
         <b-field
-          label="Auditor"
+          label="Auditor *"
           for="auditor"
           :type="messageAuditor != '' ? 'is-danger' : ''"
           :message="messageAuditor"
@@ -92,7 +92,7 @@
         </b-field>
 
         <div style="display: flex; justify-content: flex-start">
-          <b-field label="Init date" for="init_date">
+          <b-field label="Init date *" for="init_date">
             <b-datepicker
               style="min-width: 360px;"
               v-model="init_date"
@@ -106,7 +106,7 @@
             ></b-datepicker>
           </b-field>
 
-          <b-field label="End date" for="end_date" style="margin-left: 100px;">
+          <b-field label="End date *" for="end_date" style="margin-left: 100px;">
             <b-datepicker
               style="min-width: 360px;"
               v-model="end_date"
@@ -122,7 +122,7 @@
         </div>
 
         <b-field
-          label="Frequency"
+          label="Frequency *"
           for="frequency"
           :type="messageFrequency != '' ? 'is-danger' : ''"
           :message="messageFrequency"

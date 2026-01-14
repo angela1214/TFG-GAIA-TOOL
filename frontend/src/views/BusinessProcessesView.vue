@@ -65,7 +65,7 @@
             <h1 class="title has-text-cetered">Characteristics</h1>
             <form>
               <b-loading :is-full-page="false" v-model="isLoading"></b-loading>
-              <b-field label="Name" for="name" :type="messageName != '' ? 'is-danger' : ''" :message=messageName>
+              <b-field label="Name *" for="name" :type="messageName != '' ? 'is-danger' : ''" :message=messageName>
                 <b-input id="name" v-model="name" placeholder="Enter indicator's name"
                   :icon-right="name != '' && name != null ? 'close-circle' : ''" icon-right-clickable
                   @icon-right-click="name = ''" @input="messageName = ''">
@@ -76,14 +76,14 @@
                   type="textarea">
                 </b-input>
               </b-field>
-              <b-field label="Type" for="type" :type="messageType != '' ? 'is-danger' : ''" :message=messageType>
+              <b-field label="Type *" for="type" :type="messageType != '' ? 'is-danger' : ''" :message=messageType>
                 <b-select id="type" v-model="type" placeholder="Select type" @input="messageType = ''">
                   <option v-for="(value, index) in types" :value="value">
                     {{ value }}
                   </option>
                 </b-select>
               </b-field>
-              <b-field label="Responsible of process" for="responsible"
+              <b-field label="Responsible of process *" for="responsible"
                 :type="messageResponsible != '' ? 'is-danger' : ''" :message=messageResponsible>
                 <b-select id="responsible" v-model="responsible" placeholder="Enter the responsible of process"
                   @input="messageResponsible = ''">
@@ -94,7 +94,7 @@
               </b-field>
             </form>
           </b-step-item>
-          <b-step-item step="2" label="Indicators" :clickable="false">
+          <b-step-item step="2" label="Indicators *" :clickable="false">
             <h1 class="title has-text-cetered">Indicators</h1>
             <div style="margin-bottom: 10px;">
               <span v-if="messageIndicators != null || messageIndicators != ''" style="color: red;">{{
@@ -124,7 +124,7 @@
               </b-table-column>
             </b-table>
           </b-step-item>
-          <b-step-item step="3" label="Critical factors" :clickable="false">
+          <b-step-item step="3" label="Critical factors *" :clickable="false">
             <span style="color: red;">{{ messageFactors }}</span>
             <b-table :data="indicatorsSelected" striped>
               <b-table-column field="name" label="Name">

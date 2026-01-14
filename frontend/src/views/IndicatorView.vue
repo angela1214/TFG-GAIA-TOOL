@@ -55,7 +55,7 @@
     >
       <header class="modal-card-head">
         <p class="modal-card-title">
-          {{ action === 'show' ? 'Indicator' : (action === 'edit' ? 'Edit' : 'New') + ' organization' }}
+          {{ action === 'show' ? 'Indicator' : (action === 'edit' ? 'Edit' : 'New') + ' indicator' }}
         </p>
       </header>
       
@@ -76,7 +76,7 @@
         <form>
           <b-loading :is-full-page="false" v-model="isLoading"></b-loading>
           <b-field 
-            label="Name" 
+            label="Name *" 
             for="name"
             :type="messageName != '' ? 'is-danger': ''"
             :message=messageName
@@ -93,7 +93,7 @@
             </b-input>
           </b-field>
           <b-field 
-            label="Dimension"
+            label="Dimension *"
             for="dimension"     
             :type="messageDimension != '' ? 'is-danger': ''"
             :message=messageDimension
@@ -114,7 +114,7 @@
             </div>
           </b-field>
           <b-field
-            label="Formula"
+            label="Formula *"
             for="formula"
             :type="messageFormula != '' ? 'is-danger': ''"
             :message=messageFormula
@@ -132,7 +132,7 @@
             </b-input>
           </b-field>
           <b-field 
-            label="Goal" 
+            label="Goal *" 
             for="goal"
             :type="messageGoal != '' ? 'is-danger': ''"
             :message=messageGoal
@@ -153,7 +153,7 @@
             </b-select>
           </b-field>
           <b-field 
-            label="Unit of measurement" 
+            label="Unit of measurement *" 
             for="measure"
             :type="messageMeasure != '' ? 'is-danger': ''"
             :message=messageMeasure
@@ -170,7 +170,7 @@
             </b-input>
           </b-field>
           <b-field 
-            label="Frequency" 
+            label="Frequency *" 
             for="frequency"
             :type="messageFrequency != '' ? 'is-danger': ''"
             :message=messageFrequency
