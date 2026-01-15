@@ -82,7 +82,7 @@ CREATE TABLE `audits` (
 -- FACTOR
 CREATE TABLE `factors` (
   `id` SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `name` varchar(100) NOT NULL,
+  `name` varchar(1000) NOT NULL,
   `organization` SMALLINT UNSIGNED NOT NULL,
   CONSTRAINT fk_org_for_factor FOREIGN KEY (`organization`) REFERENCES organizations(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   PRIMARY KEY (`id`)

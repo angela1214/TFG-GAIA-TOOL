@@ -71,9 +71,9 @@
                   @icon-right-click="name = ''" @input="messageName = ''">
                 </b-input>
               </b-field>
-              <b-field label="Description" for="description">
+              <b-field label="Description" for="description" :type="messageDescription != '' ? 'is-danger' : ''" :message=messageDescription>
                 <b-input id="description" v-model="description" placeholder="Enter process's description"
-                  type="textarea">
+                  type="textarea" @input="messageDescription = ''">
                 </b-input>
               </b-field>
               <b-field label="Type *" for="type" :type="messageType != '' ? 'is-danger' : ''" :message=messageType>
@@ -211,6 +211,7 @@ export default {
       messageResponsible: '',
       messageIndicators: '',
       messageFactors: '',
+      messageDescription: '',
 
       indicatorsRepository: null, // Repositorio de indicadores
       filteredItems: [], // Indicadores filtrados (si no hay filtro serán todos)
@@ -292,6 +293,7 @@ export default {
         this.messageResponsible = '';
         this.messageIndicators = '';
         this.messageFactors = '';
+        this.messageDescription = '';
         this.processesSelected = [];
         this.idProcess = null;
         this.activeStep = 0;
@@ -451,6 +453,14 @@ export default {
 
     },
     editProcess: async function () {
+      this.indicatorsSelected.forEach(ind => {
+        if (ind.factor == null) {
+          this.messageFactors = 'Select one factor for each indicator.';
+        }
+      })
+      if (this.messageFactors != '') {
+        return
+      }
       try {
         this.isLoading = true;
         // Creamos un clon del array para no mutar el original
@@ -578,16 +588,20 @@ export default {
       }
       try {
         this.isLoading = true;
+
+        // Creamos una copia de los indicadores para modificarla sin afectar a la original
+        const indicatorsForApi = this.indicatorsSelected.map(ind => ({
+          ...ind,
+          factor: ind.factor ? ind.factor.id : null, // Solo el ID del factor
+        }));
+
         let process = {
           'name': this.name,
           'description': this.description,
           'type': this.type,
           'responsible': this.getIdUser(this.responsible),
-          'indicators': this.indicatorsSelected,
+          'indicators': indicatorsForApi,
         }
-        process.indicators.forEach(ind => {
-          ind.factor = ind.factor.id;
-        })
         const response = await axiosInstance.post(`/processes`, process);
         if (response.status == 201) {
           this.isLoading = false;
@@ -614,28 +628,46 @@ export default {
 
       switch (error.response.status) {
         case 406:
-          if (error.response.data.errors.name) {
-            this.messageName = error.response.data.errors.name;
+          if (error?.response?.data?.errors?.name) {
+            this.messageName = error?.response?.data?.errors?.name;
           }
           break;
         case 400:
-          if (error.response.data.errors.name) {
-            this.messageName = error.response.data.errors.name;
+          if (error?.response?.data?.errors?.name) {
+            this.messageName = error?.response?.data?.errors?.name;
           }
-          if (error.response.data.errors.type) {
-            this.messageType = error.response.data.errors.type;
+          if (error?.response?.data?.errors?.type) {
+            this.messageType = error?.response?.data?.errors?.type;
           }
-          if (error.response.data.errors.responsible) {
-            this.messageResponsible = error.response.data.errors.responsible;
+          if (error?.response?.data?.errors?.responsible) {
+            this.messageResponsible = error?.response?.data?.errors?.responsible;
           }
-          if (error.response.data.errors.indicators) {
-            this.messageIndicators = error.response.data.errors.indicators;
+          if (error?.response?.data?.errors?.indicators) {
+            this.messageIndicators = error?.response?.data?.errors?.indicators;
           }
+          if (error?.response?.data?.errors?.description) {
+            this.messageDescription = error?.response?.data?.errors?.description;
+          }
+          if (error?.response?.data?.error){
+            this.showError(error?.response?.data?.error)
+          } else {
+            this.showError("Please, review each step of form, there are errors")
+          }
+          break;
+        case 500:
+            this.showError("An internal error occurred. Please try again later.")
           break;
         default:
           break;
       }
-    }
+    },
+    showError: function (error) {
+      this.$buefy.snackbar.open({
+          message: error,
+          type: 'is-danger',
+          duration: 5000,
+      });
+    },
   },
 }
 

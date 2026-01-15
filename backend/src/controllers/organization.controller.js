@@ -48,7 +48,9 @@ async function get_organization(req, res) {
         const { id } = req.params;
         const organization = await Organizations.findOne({ where: { id } });
         if (!organization) {
-            return res.status(404).json({ error: 'Organization not found' });
+            return res.status(404).json({
+                error: 'Organization not found'
+            });
         }
         organization.dataValues.factors = await get_factors_names(organization.id);
         res.status(200).json(organization);
@@ -71,7 +73,9 @@ async function create_organization(req, res) {
         const existingOrg = await Organizations.findOne({ where: { name } });
         if (existingOrg) {
             return res.status(406).json({
-                message: 'Organization already exists',
+                errors: {
+                    name: 'Organization already exists'
+                }
             });
         }
 

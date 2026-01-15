@@ -4,13 +4,14 @@ const processesValidator = [
 
     body('name')
     .notEmpty().withMessage('Name is required.')
-    .isLength({ min: 3, max: 50 }).withMessage('Name must be at least 3 characters.'),
+    .isLength({ min: 3, max: 70 }).withMessage('Name must be between 3 and 70 characters.'),
 
     body('type')
     .notEmpty().withMessage('Type is required.'),
 
     body('description')
-    .optional(),
+    .optional()
+    .isLength({ max: 500 }).withMessage('Description must be at most 500 characters long.'),
 
     body('responsible')
     .notEmpty().withMessage('Responsible is required.')

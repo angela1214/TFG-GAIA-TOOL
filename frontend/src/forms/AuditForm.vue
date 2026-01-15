@@ -61,17 +61,20 @@
           ></b-input>
         </b-field>
 
-        <b-field label="Description" for="description">
+        <b-field label="Description" for="description" :type="messageDescription != '' ? 'is-danger' : ''"
+          :message="messageDescription">
           <b-input
             id="description"
             v-model="description"
             placeholder="Enter audit's description"
             type="textarea"
+            @input="messageDescription = ''"
           ></b-input>
         </b-field>
 
-        <b-field label="Organization *" for="organization">
-          <b-select id="organization" v-model="organization" placeholder="Select a organization">
+        <b-field label="Organization *" for="organization" :type="messageOrganization != '' ? 'is-danger' : ''"
+          :message="messageOrganization">
+          <b-select id="organization" v-model="organization" placeholder="Select a organization"  @input="messageOrganization = ''">
             <option v-for="(value, index) in organizations" :value="value.id">
               {{ value.name }}
             </option>
@@ -84,7 +87,7 @@
           :type="messageAuditor != '' ? 'is-danger' : ''"
           :message="messageAuditor"
         >
-          <b-select id="auditor" v-model="auditor" placeholder="Select an evaluator auditor">
+          <b-select id="auditor" v-model="auditor" placeholder="Select an evaluator auditor" @input="messageAuditor = ''">
             <option v-for="(value, index) in users" :value="value.id">
               {{ value.name }} {{ value.first_second_name }}
             </option>
@@ -92,7 +95,7 @@
         </b-field>
 
         <div style="display: flex; justify-content: flex-start">
-          <b-field label="Init date *" for="init_date">
+          <b-field label="Init date *" for="init_date" :type="messageInitDate != '' ? 'is-danger' : ''":message="messageInitDate">
             <b-datepicker
               style="min-width: 360px;"
               v-model="init_date"
@@ -103,10 +106,11 @@
               icon-right-clickable
               @icon-right-click="clearInitDate"
               trap-focus
+              @input="messageInitDate = ''"
             ></b-datepicker>
           </b-field>
 
-          <b-field label="End date *" for="end_date" style="margin-left: 100px;">
+          <b-field label="End date *" for="end_date" style="margin-left: 100px;" :type="messageEndDate != '' ? 'is-danger' : ''":message="messageEndDate">
             <b-datepicker
               style="min-width: 360px;"
               v-model="end_date"
@@ -117,6 +121,7 @@
               icon-right-clickable
               @icon-right-click="clearEndDate"
               trap-focus
+              @input="messageEndDate = ''"
             ></b-datepicker>
           </b-field>
         </div>
@@ -127,16 +132,16 @@
           :type="messageFrequency != '' ? 'is-danger' : ''"
           :message="messageFrequency"
         >
-          <b-select id="frequency" v-model="frequency" placeholder="Select a frequency">
+          <b-select id="frequency" v-model="frequency" placeholder="Select a frequency" @input="messageFrequency = ''">
             <option v-for="(value, index) in frequencies" :value="value">
               {{ value }}
             </option>
           </b-select>
         </b-field>
-
+        <span v-if="messageProcesses != ''" style="color: red;"> {{ messageProcesses }}</span>
         <div style="display: flex;">
           <div style="flex: 1; margin: 5px; margin-left: 0px !important;">
-              <b-field label="Strategics business processes" for="strategic-process">
+              <b-field label="Strategics business processes" for="strategic-process" :type="messageProcStrategic != '' ? 'is-danger' : ''":message="messageProcStrategic">
                 <b-autocomplete
                   id="strategic-process"
                   v-model="strategicProcess"
@@ -145,6 +150,7 @@
                   icon="magnify"
                   clearable
                   @select="handleStrategSelect"
+                  @input="messageProcStrategic = ''; messageProcesses = ''"
                 >
                   <template #empty>No results found</template>
                 </b-autocomplete>
@@ -168,7 +174,8 @@
               </div>
             </div>
             <div style="flex: 1; margin: 5px;">
-              <b-field label="Key business processes" for="key-process">
+              <b-field label="Key business processes" for="key-process"      :type="messageProcKey != '' ? 'is-danger' : ''"
+      :message="messageProcKey">
                 <b-autocomplete
                   id="key-process"
                   v-model="keyProcess"
@@ -177,6 +184,7 @@
                   icon="magnify"
                   clearable
                   @select="handleKeySelect"
+                  @input="messageProcKey = ''; messageProcesses = ''"
                 >
                   <template #empty>No results found</template>
                 </b-autocomplete>
@@ -200,7 +208,7 @@
             </div>
 
             <div style="flex: 1; margin: 5px; margin-right: 0px !important;">
-              <b-field label="Support business processes" for="support-process">
+              <b-field label="Support business processes" for="support-process" :type="messageProcSupport != '' ? 'is-danger' : ''" :message="messageProcSupport">
                 <b-autocomplete
                   id="support-process"
                   v-model="supportProcess"
@@ -209,6 +217,7 @@
                   icon="magnify"
                   clearable
                   @select="handleSuppSelect"
+                  @input="messageProcSupport = ''; messageProcesses = ''"
                 >
                   <template #empty>No results found</template>
                 </b-autocomplete>
@@ -286,12 +295,17 @@ export default {
       state: null,
       organization: null,
       messageName: '',
+      messageDescription: '',
       messageAuditor: '',
       messageManager: '',
       messageInitDate: '',
       messageEndDate: '',
       messageFrequency: '',
-      messageOrganization: '',    
+      messageOrganization: '', 
+      messageProcStrategic: '',  // Mensaje para procesos estratégicos
+      messageProcKey: '',       // Mensaje para procesos clave
+      messageProcSupport: '', 
+      messageProcesses: '',  
 
       allUsers: [],
       users: [], // Usuarios posibles auditores
@@ -355,6 +369,11 @@ export default {
             this.messageEndDate = '';
             this.messageFrequency = '';
             this.messageOrganization = '';  
+            this.messageDescription = '';
+            this.messageProcKey = '';
+            this.messageProcStrategic = '';
+            this.messageProcSupport = '';
+            this.messageProcesses = '';
 
             this.selectedKeyProc = [];
             this.selectedStrProc = [];
@@ -532,6 +551,11 @@ export default {
       }
     },
     addAudit: async function() {
+      const count = this.selectedStrProc.length + this.selectedKeyProc.length + this.selectedSuppProc.length;
+      if (count == 0){
+        this.messageProcesses = 'Select at least one process to audit.';
+      }
+
       try {
           this.isLoading = true;
           var selectedProcesses = this.selectedStrProc;
@@ -539,13 +563,24 @@ export default {
           selectedProcesses = selectedProcesses.concat(this.selectedSuppProc);
           var proc = this.processes.filter(p => selectedProcesses.some(pSel => pSel == p.name));
           proc = proc.map(p => p.id);// Para enviar los ids de los procesos directamente
+
+          if (this.init_date instanceof Date) {
+            const localDate = new Date(this.init_date.getTime() - this.init_date.getTimezoneOffset() * 60000);
+            this.init_date = localDate.toISOString();
+          }
+
+          if (this.end_date instanceof Date) {
+            const localDate = new Date(this.end_date.getTime() - this.end_date.getTimezoneOffset() * 60000);
+            this.end_date = localDate.toISOString();
+          }
+
           const response = await axiosInstance.post(`/audits`, {
             'name': this.name,
             'description': this.description,
             'auditor': this.auditor,
             'manager': parseInt(this.userId, 10),
-            'init_date': this.init_date instanceof Date ? this.init_date.toISOString() : this.init_date,
-            'end_date': this.end_date instanceof Date ? this.end_date.toISOString() : this.end_date,
+            'init_date': this.init_date,
+            'end_date': this.end_date,
             'state': 'Pending',
             'frequency': this.frequency,
             'organization': this.organization,
@@ -555,7 +590,7 @@ export default {
           this.closeModal();
       } catch (error) {
         this.isLoading = false;
-        console.log(error)
+        this.handleErrors(error);
       }
     },
     editAudit: async function() {
@@ -566,13 +601,25 @@ export default {
           selectedProcesses = selectedProcesses.concat(this.selectedSuppProc);
           var proc = this.processes.filter(p => selectedProcesses.some(pSel => pSel == p.name));
           proc = proc.map(p => p.id);// Para enviar los ids de los procesos directamente
+
+
+          if (this.init_date instanceof Date) {
+            const localDate = new Date(this.init_date.getTime() - this.init_date.getTimezoneOffset() * 60000);
+            this.init_date = localDate.toISOString();
+          }
+
+          if (this.end_date instanceof Date) {
+            const localDate = new Date(this.end_date.getTime() - this.end_date.getTimezoneOffset() * 60000);
+            this.end_date = localDate.toISOString();
+          }
+
           const response = await axiosInstance.put(`/audits/${this.id_audit}`, {
             'name': this.name,
             'description': this.description,
             'auditor': this.auditor,
             'manager': parseInt(this.userId, 10),
-            'init_date': this.init_date instanceof Date ? this.init_date.toISOString() : this.init_date,
-            'end_date': this.end_date instanceof Date ? this.end_date.toISOString() : this.end_date,
+            'init_date': this.init_date,
+            'end_date': this.end_date,
             'state': 'Pending',
             'frequency': this.frequency,
             'organization': this.organization,
@@ -582,8 +629,62 @@ export default {
           this.closeModal();
       } catch (error) {
         this.isLoading = false;
-        console.log(error)
+        this.handleErrors(error);
       }
+    },
+    handleErrors: function (error) {
+      if (!error.response) {
+        console.error('Network or unexpected error', error);
+        return;
+      }
+
+      switch (error.response.status) {
+        case 406:
+          if (error?.response?.data?.errors?.name) {
+            this.messageName = error?.response?.data?.errors?.name;
+          }
+          break;
+        case 400:
+          if (error?.response?.data?.errors?.name) {
+            this.messageName = error?.response?.data?.errors?.name;
+          }
+          if (error?.response?.data?.errors?.auditor) {
+            this.messageAuditor = error?.response?.data?.errors?.auditor;
+          }
+          if (error?.response?.data?.errors?.description) {
+            this.messageDescription = error?.response?.data?.errors?.description;
+          }
+          if (error?.response?.data?.errors?.init_date) {
+            this.messageInitDate = error?.response?.data?.errors?.init_date;
+          }
+          if (error?.response?.data?.errors?.end_date) {
+            this.messageEndDate = error?.response?.data?.errors?.end_date;
+          }
+          if (error?.response?.data?.errors?.frequency) {
+            this.messageFrequency = error?.response?.data?.errors?.frequency;
+          }
+          if (error?.response?.data?.errors?.organization) {
+            this.messageOrganization = error?.response?.data?.errors?.organization;
+          }
+          if (error?.response?.data?.error){
+            this.showError(error?.response?.data?.error)
+          } else {
+            this.showError("Please, review form")
+          }
+          break;
+        case 500:
+            this.showError("An internal error occurred. Please try again later.")
+          break;
+        default:
+          break;
+      }
+    },
+    showError: function(error) {
+      this.$buefy.snackbar.open({
+        message: error,
+        type: 'is-danger',
+        duration: 5000,
+      });
     },
     removeStrategicProcess: function(index) {
       this.selectedStrProc.splice(index, 1);

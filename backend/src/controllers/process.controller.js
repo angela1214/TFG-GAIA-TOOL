@@ -214,8 +214,8 @@ async function update_process(req, res) {
             return res.status(404).json({ error: 'Process not found' });
         }
 
-        const editProcess = await can_edit_process(proc);
-        if (editProcess) {
+        const editProcess = await can_edit_process(existingProcess);
+        if (!editProcess) {
             return res.status(400).json({
                 error: "It isn't possible to update a process which take part in a active audit"
             })

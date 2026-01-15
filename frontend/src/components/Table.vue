@@ -21,7 +21,7 @@
     <b-table-column
       v-if="actions && actions.length"
       label="Actions"
-      width="200"
+      width="250"
     >
       <template v-slot="props">
         <b-button

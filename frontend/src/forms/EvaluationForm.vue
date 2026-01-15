@@ -498,8 +498,30 @@ export default {
         this.isLoading = false;
         this.finished = true;
       } catch(error){
-        console.log(error);
         this.isLoading = false;
+        this.handleErrors(error);
+      }
+    },
+    handleErrors: function (error) {
+      if (!error.response) {
+        console.error('Network or unexpected error', error);
+        return;
+      }
+      switch (error.response.status) {
+        case 406:
+          break;
+        case 400:
+          if (error?.response?.data?.error){
+            this.showError(error?.response?.data?.error)
+          } else {
+            this.showError("Please, review evaluation because there are errors")
+          }
+          break;
+        case 500:
+            this.showError("An internal error occurred. Please try again later.")
+          break;
+        default:
+          break;
       }
     },
     showError: function(error) {

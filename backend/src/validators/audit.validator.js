@@ -8,7 +8,7 @@ const auditsValidator = [
 
   body('description')
     .optional()
-    .isLength({ max: 200 }).withMessage('Description must be at most 200 characters long.'),
+    .isLength({ max: 500 }).withMessage('Description must be at most 500 characters long.'),
 
   body('auditor')
     .notEmpty().withMessage('Auditor is required.')

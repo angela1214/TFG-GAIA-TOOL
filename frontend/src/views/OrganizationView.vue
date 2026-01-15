@@ -90,12 +90,15 @@
           <b-field 
             label="Description" 
             for="description"
+            :type="messageDescription != '' ? 'is-danger': ''"
+            :message=messageDescription
           >
             <b-input 
               id="description"
               v-model="description"
               placeholder="Enter organization's description" 
               type="textarea"
+              @input="messageDescription = ''"
             >
             </b-input>
           </b-field>
@@ -305,6 +308,7 @@ export default {
       messageWebsite: '',
       messageGoals: '',
       messageFactors: '',
+      messageDescription: '',
 
       isLoading: false,
       countries: countriesData.countries,
@@ -357,6 +361,7 @@ export default {
         this.messageSector = '';
         this.messageWebsite = '';
         this.messageGoals = '';
+        this.messageDescription = '';
         this.messageFactors = '';
         this.organizationsSelected = [];
         this.idOrganization= null;
@@ -571,37 +576,54 @@ export default {
       }
     },
     handleErrors: function(error) {
-      console.log(error.response);
       switch(error.response.status) {
         case 406:
-          if (error.response.data.errors.name){
-            this.messageName = error.response.data.errors.name;
+          if (error?.response?.data?.errors?.name){
+            this.messageName = error?.response?.data?.errors?.name;
           }
           break;
         case 400:
-          if (error.response.data.errors.name) {
-            this.messageName = error.response.data.errors.name;
+          if (error?.response?.data?.errors?.name) {
+            this.messageName = error?.response?.data?.errors?.name;
           }
-          if (error.response.data.errors.country) {
-            this.messageCountry = error.response.data.errors.country;
+          if (error?.response?.data?.errors?.country) {
+            this.messageCountry = error?.response?.data?.errors?.country;
           }
-          if (error.response.data.errors.sector) {
-            this.messageSector = error.response.data.errors.sector;
+          if (error?.response?.data?.errors?.sector) {
+            this.messageSector = error?.response?.data?.errors?.sector;
           }
-          if (error.response.data.errors.website) {
-            this.messageWebsite = error.response.data.errors.website;
+          if (error?.response?.data?.errors?.website) {
+            this.messageWebsite = error?.response?.data?.errors?.website;
           }
-          if (error.response.data.errors.goals) {
-            this.messageGoals = error.response.data.errors.goals;
+          if (error?.response?.data?.errors?.goals) {
+            this.messageGoals = error?.response?.data?.errors?.goals;
           }
-          if (error.response.data.errors.factors) {
-            this.messageFactors = error.response.data.errors.factors;
+          if (error?.response?.data?.errors?.factors) {
+            this.messageFactors = error?.response?.data?.errors?.factors;
           }
+          if (error?.response?.data?.errors?.description) {
+            this.messageDescription = error?.response?.data?.errors?.description;
+          }
+          if (error?.response?.data?.error){
+            this.showError(error?.response?.data?.error)
+          } else {
+            this.showError("Please, review form")
+          }
+          break;
+        case 500:
+            this.showError("An internal error occurred. Please try again later.")
           break;
         default:
           break;
       }
-    }
+    },
+    showError: function(error) {
+      this.$buefy.snackbar.open({
+        message: error,
+        type: 'is-danger',
+        duration: 5000,
+      });
+    },
   }
 }
 </script>

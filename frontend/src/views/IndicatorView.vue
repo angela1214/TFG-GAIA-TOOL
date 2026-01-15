@@ -646,6 +646,14 @@ export default {
             if (error.response.data.errors.frequency) {
               this.messageFrequency = error.response.data.errors.frequency;
             }
+            if (error?.response?.data?.error){
+              this.showError(error?.response?.data?.error)
+            } else {
+              this.showError("Please, review form")
+            }
+            break;
+          case 500:
+              this.showError("An internal error occurred. Please try again later.")
             break;
           default:
             break;
@@ -656,6 +664,13 @@ export default {
           error: (error.response.data.message != undefined) ? error.response.data.message : error.response.data.errors,
         }
       }
+    },
+    showError: function(error) {
+      this.$buefy.snackbar.open({
+        message: error,
+        type: 'is-danger',
+        duration: 5000,
+      });
     },
   },
 }

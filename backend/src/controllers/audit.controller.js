@@ -218,7 +218,9 @@ async function create_audit(req, res) {
         const existingAudit = await Audits.findOne({ where: { name } });
         if (existingAudit) {
             return res.status(406).json({
-                message: 'Audits with this name already exists',
+                errors: {
+                    name: 'Audits with this name already exists'
+                }
             });
         }
 
@@ -240,7 +242,11 @@ async function create_audit(req, res) {
 
         const validFrequencies = ["Daily", "Weekly", "Monthly", "Quarterly", "Annual"];
         if (!validFrequencies.includes(frequency)) {
-            return res.status(400).json({ message: 'Invalid frequency value' });
+            return res.status(400).json({
+                errors: {
+                    frequency: 'Invalid frequency value'
+                }
+            });
         }
 
         let state = 'Not started';
@@ -307,13 +313,13 @@ async function update_audit(req, res) {
         // Comprobar si la fecha de inicio es menor que la fecha actual
         if (startDate < currentDate) {
             return res.status(400).json({
-                message: 'The audit has already started and can not be edited.',
+                error: 'The audit has already started and can not be edited.',
             });
         }
 
         const validFrequencies = ["Daily", "Weekly", "Monthly", "Quarterly", "Annual"];
         if (!validFrequencies.includes(frequency)) {
-            return res.status(400).json({ message: 'Invalid frequency value' });
+            return res.status(400).json({ errors: { frequency: 'Invalid frequency value'} });
         }
 
         const existingOrganization = await Organizations.findOne({ where: { id: organization } });
@@ -416,7 +422,7 @@ async function evaluate_audit(req, res) {
         for (const p of Object.keys(processes)) {
             for (const i of processes[p].indicators) {
                 if (typeof i.real_value !== 'number' || typeof i.ideal_value !== 'number') {
-                    return res.status(400).json({ error: { indicators: 'Indicators real and ideal values must be numbers' } });
+                    return res.status(400).json({ errors: { indicators: 'Indicators real and ideal values must be numbers' } });
                 }
             }
         }
@@ -425,7 +431,7 @@ async function evaluate_audit(req, res) {
             for (const f of m) {
                 for (const e of f) {
                     if (typeof e !== 'number') {
-                        return res.status(400).json({ error: { matrix_satty: 'The elements of Satty matrix must be numbers' } });
+                        return res.status(400).json({ errors: { matrix_satty: 'The elements of Satty matrix must be numbers' } });
                     }
                 }
             }
