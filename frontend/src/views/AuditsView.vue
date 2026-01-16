@@ -49,7 +49,7 @@
           />
         </b-tab-item>
 
-        <b-tab-item label="Pending audits">
+        <b-tab-item label="Pending audits" v-if="!isAdmin">
           <Table
             :data="pendingAudits"
             :columns="columnsPendingAudits"
