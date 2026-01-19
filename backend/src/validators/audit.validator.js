@@ -28,7 +28,7 @@ const auditsValidator = [
     .isISO8601().withMessage('End date must be a valid date in ISO 8601 format.')
     .toDate()
     .custom((value, { req }) => {
-      if (new Date(value) < new Date(req.body.init_date)) {
+      if (new Date(value) <= new Date(req.body.init_date)) {
         throw new Error('End date must be after the start date.');
       }
       return true;

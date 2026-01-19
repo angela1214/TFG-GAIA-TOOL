@@ -7,7 +7,7 @@
             @click="closeEvaluation"
         />
 
-        <h1 class="title">Evaluation audit</h1>
+        <h1 class="title">Audit evaluation</h1>
         <b-tooltip
             position="is-right"
             style="max-width: 100%;"
