@@ -316,8 +316,17 @@ export default {
     rowActions() {
       return [
         { icon: 'mdi mdi-eye', event: 'show' },
-        { icon: 'mdi mdi-pencil', event: 'edit', if: () => this.isAdmin },
-        { icon: 'mdi mdi-delete', event: 'remove', if: () => this.isAdmin }
+        { 
+          icon: 'mdi mdi-pencil', 
+          event: 'edit', 
+          if: () => this.isAdmin 
+        },
+        { 
+          icon: 'mdi mdi-delete', 
+          event: 'remove', 
+          disabledCondition: (row) => (row.remove_indicator === false),
+          if: () => this.isAdmin 
+        }
       ]
     },
     filteredIndicatorFields() {

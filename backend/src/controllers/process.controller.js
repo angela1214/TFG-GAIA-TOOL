@@ -94,6 +94,15 @@ async function create_process(req, res) {
     if (handleValidation(req, res)) return;
     const { name, description, type, responsible, indicators } = req.body;
 
+    const existingProc = await Processes.findOne({ where: { name, deleted_at: null }});
+    if (existingProc) {
+        return res.status(406).json({
+            errors: {
+                name: 'Process name already exists'
+            }
+        });
+    }
+
     if (!Array.isArray(indicators) || indicators.length < 3) {
         return res.status(400).json({
             errors: { indicators: 'At least 3 indicators are required.' },
@@ -212,6 +221,15 @@ async function update_process(req, res) {
         const existingProcess = await Processes.findOne({ where: { id } })
         if (!existingProcess) {
             return res.status(404).json({ error: 'Process not found' });
+        }
+
+        const existingProc = await Processes.findOne({ where: { name, deleted_at: null }});
+        if (existingProc.id !== existingProcess.id) {
+            return res.status(406).json({
+                errors: {
+                    name: 'Process name already exists'
+                }
+            });
         }
 
         const editProcess = await can_edit_process(existingProcess);
@@ -487,7 +505,7 @@ async function can_edit_process(process) {
     if (audits && audits.length > 0){
         for (const aud of audits){
             const id = aud.dataValues.audit;
-            const audit = await Audits.findAll({ where: { id, state: { [Op.notIn]: ['Not Started', 'Pending'] }}});
+            const audit = await Audits.findAll({ where: { id, state: { [Op.notIn]: ['Not Started'] }}});
             if (audit.length > 0){
                 return false;
             }
@@ -500,12 +518,7 @@ async function can_remove_process(process) {
     const processInAudits = await AuditProcess.findAll({ where: { process: process.id } });
     const dataValues = processInAudits.map(rel => rel.dataValues);
     if (dataValues.length > 0) {
-        for (audit_procc of dataValues) {
-            const audit = await Audits.findOne({ where: { id: audit_procc.audit } });
-            if (audit.state !== 'Closed' && audit.state !== 'Not evaluated'){
-                return false;
-            }
-        }
+        return false;
     }
     return true;
 };

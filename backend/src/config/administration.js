@@ -38,10 +38,12 @@ async function createAdminUser() {
       if (dataAudits.length > 0) {
         await Promise.all(
           dataAudits.map(async (audit) => {
-            await Audits.update({ state: 'Pending' }, { where: { id: audit.id } });
-            const auditor = await User.findOne({ where: { id: audit.auditor } });
-            const manager = await User.findOne({ where: { id: audit.manager } });
-            await EmailService.sendAuditInitiationReminder(auditor.email, audit.id, audit.name, audit.init_date, audit.end_date, manager.name);
+            if (audit.state === 'Not started') {
+              await Audits.update({ state: 'Pending' }, { where: { id: audit.id } });
+              const auditor = await User.findOne({ where: { id: audit.auditor } });
+              const manager = await User.findOne({ where: { id: audit.manager } });
+              await EmailService.sendAuditInitiationReminder(auditor.email, audit.id, audit.name, audit.init_date, audit.end_date, manager.name);
+            }
           }
         ));
       }

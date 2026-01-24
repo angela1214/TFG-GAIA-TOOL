@@ -306,7 +306,6 @@ async function update_audit(req, res) {
         }
 
         const oldEvaluator = audit.auditor;
-
         const currentDate = new Date();
         const startDate = new Date(init_date);
 
@@ -389,10 +388,36 @@ async function delete_audit(req, res) {
 
         const transaction = await sequelize.transaction();
 
+        const auditProcesses = await AuditProcess.findAll({
+            where: { audit: id },
+            attributes: ['process'],
+            transaction
+        });
+
+        const processIds = auditProcesses.map(ap => ap.process);
+
+        let deletedProcessIds = [];
+
+        if (processIds.length > 0) {
+            const deletedProcesses = await Processes.findAll({
+                where: {
+                    id: processIds,
+                    deleted_at: { [Op.not]: null }
+                },
+                attributes: ['id'],
+                transaction
+            });
+
+            deletedProcessIds = deletedProcesses.map(p => p.id);
+        }
+
+        if (deletedProcessIds.length > 0) {
+            await ProcessIndicatorFactor.destroy({
+                where: { process: deletedProcessIds },
+                transaction
+            });
+        }
         await Audits.destroy({ where: { id }, transaction });
-        await AuditProcess.destroy({ where: { audit: id }, transaction });
-        await AuditProcessIndicator.destroy({ where: { audit: id }, transaction });
-        await AuditProcessMatrix.destroy({ where: { audit: id }, transaction });
 
         await transaction.commit();
 

@@ -7,7 +7,7 @@
             @click="closeEvaluation"
         />
 
-        <h1 class="title">Audit evaluation</h1>
+        <h1 class="title">Sustainability Audit</h1>
         <b-tooltip
             position="is-right"
             style="max-width: 100%;"
@@ -28,8 +28,8 @@
         :has-navigation=true
         style="margin-top: 30px;"
       >
-        <b-step-item step="1" label="Value indicators" :clickable="false" style="margin-top: 20px;">
-          <h1>Value indicators</h1>
+        <b-step-item step="1" label="Indicators value" :clickable="false" style="margin-top: 20px;">
+          <h1>Indicators value</h1>
           <form>
             <div v-for="(item, index) in processesAudit" class="box">
               <h4>{{ index+1 }}. {{ item.name }}</h4>

@@ -24,6 +24,13 @@ async function get_indicators(req, res) {
             offset: offset,
             order: [[orderField, sortOrder]],
         });
+
+        await Promise.all(
+            indicators.map(async (ind) => {
+                ind.dataValues.remove_indicator = await can_remove_indicator(ind);
+            })
+        )
+
         res.status(200).json({
             data: indicators,
             total: count,
@@ -61,6 +68,15 @@ async function create_indicator(req, res) {
     const { name, dimension, formula, goal, measure, frequency } = req.body;
 
     try {
+        const existingInd = await Indicators.findOne({ where: { name, deleted_at: null }});
+        if (existingInd) {
+            return res.status(406).json({
+                errors: {
+                    name: 'Indicator already exists'
+                }
+            });
+        }
+
         const newIndicator = await Indicators.create(
             { name, dimension, formula, goal, measure, frequency }
         );
@@ -87,6 +103,15 @@ async function update_indicator(req, res) {
         const indicator = await Indicators.findOne({ where: { id } });
         if (!indicator) {
             return res.status(404).json({ error: 'Indicator not found' });
+        }
+
+        const existingInd = await Indicators.findOne({ where: { name, deleted_at: null }});
+        if (existingInd.id !== indicator.id) {
+            return res.status(406).json({
+                errors: {
+                    name: 'Indicator name already exists'
+                }
+            });
         }
 
         await Indicators.update(
@@ -197,6 +222,22 @@ async function delete_indicators(req, res) {
         res.status(500).json({ error: 'Internal server error' });
     }
 }
+
+async function can_remove_indicator(indicator) {
+    const indicatorInAudits = await ProcessIndicatorFactor.findAll({ where: { indicator: indicator.id } });
+    const dataValues = indicatorInAudits.map(rel => rel.dataValues);
+    if (dataValues.length > 0) {
+        for (const rel of indicatorInAudits) {
+            const process = await Processes.findOne({
+                where: { id: rel.process, deleted_at: null }
+            });
+            if (process) {
+                return false;
+            }
+        }
+    }
+    return true;
+};
 
 module.exports = {
     get_indicators,

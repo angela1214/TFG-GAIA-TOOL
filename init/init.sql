@@ -94,7 +94,7 @@ CREATE TABLE `process_indicator_factor` (
   `indicator` SMALLINT UNSIGNED NOT NULL,
   `process` SMALLINT UNSIGNED NOT NULL,
   CONSTRAINT fk_process FOREIGN KEY (`process`) REFERENCES processes(`id`) ON DELETE NO ACTION ON UPDATE CASCADE,
-  CONSTRAINT fk_indicator FOREIGN KEY (`indicator`) REFERENCES indicators(`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT fk_indicator FOREIGN KEY (`indicator`) REFERENCES indicators(`id`) ON DELETE NO ACTION ON UPDATE CASCADE,
   CONSTRAINT fk_factor FOREIGN KEY (`factor`) REFERENCES factors(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   PRIMARY KEY (`process`, `indicator`, `factor`)
 );

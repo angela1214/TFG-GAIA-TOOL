@@ -27,9 +27,14 @@ async function register(req, res) {
     const { username, password, name, first_second_name, email } = req.body;
 
     try {
-        const existingUser = await Users.findOne({ where: { username } });
+        let existingUser = await Users.findOne({ where: { username } });
         if (existingUser) {
             return res.status(400).json({errors: { username: 'Username already exists.' }});
+        }
+
+        existingUser = await Users.findOne({ where: { email } });
+        if (existingUser) {
+            return res.status(400).json({errors: { email: 'This email is already being used.' }});
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
