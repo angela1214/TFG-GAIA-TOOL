@@ -470,19 +470,25 @@ export default {
     handleStrategSelect: function(option){
       if (option!= '' && option != null && !this.selectedStrProc.includes(option)) {
         this.selectedStrProc.push(option);
-        this.strategicProcess = '';
+        this.$nextTick(() => {
+          this.strategicProcess = '';  // Limpiar el input
+        });
       }
     },
     handleKeySelect: function(option){
       if (option!= '' && option != null && !this.selectedKeyProc.includes(option)) {
         this.selectedKeyProc.push(option);
-        this.keyProcess = '';
+        this.$nextTick(() => {
+          this.keyProcess = ''; // Limpiar el input
+        });
       }
     },
     handleSuppSelect: function(option){
       if (option!= '' && option != null && !this.selectedSuppProc.includes(option)) {
         this.selectedSuppProc.push(option);
-        this.supportProcess = '';
+        this.$nextTick(() => {
+          this.supportProcess = ''; // Limpiar el input
+        });
       }
     },
     clearInitDate() {
@@ -495,14 +501,7 @@ export default {
       try {
         this.isLoading = true;
         const response = await axiosInstance.get(`/audits/${id}`);
-        const audit = response.data.audit;
-        this.name = audit.name;
-        this.description = audit.description;
-        this.auditor = audit.auditor;
-        this.manager = audit.manager;
-        this.init_date = new Date(audit.init_date);
-        this.end_date = new Date(audit.end_date);
-        if (this.action != 'show' && (this.init_date < new Date())){
+        if (this.action != 'show' && (new Date(response.data?.audit?.init_date) < new Date())){
             this.$buefy.dialog.alert({
                 title: "Error",
                 message:
@@ -514,6 +513,13 @@ export default {
             this.closeModal();
             return;
         }
+        const audit = response.data.audit;
+        this.name = audit.name;
+        this.description = audit.description;
+        this.auditor = audit.auditor;
+        this.manager = audit.manager;
+        this.init_date = new Date(audit.init_date);
+        this.end_date = new Date(audit.end_date);
         this.frequency = audit.frequency;
         this.organization = audit.organization;
         const proc = audit.processes;
