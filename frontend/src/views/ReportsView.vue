@@ -2,13 +2,13 @@
   <section class="custom-section">
     <div>
       <Header
-        title="Reports audits"
+        title="Audit reports"
         :perPage="perPage"
         :showAdd="false"
         :showActions="false"
+        :tooltip="'report'"
         @update:perPage="perPage = $event"
       />
-      <h6 style="margin-bottom: 10px;">Reports can only be generated for closed audits</h6>
       <Table
         :data="allAudits"
         :columns="columns"

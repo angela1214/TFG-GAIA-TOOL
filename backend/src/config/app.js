@@ -50,12 +50,12 @@ app.use("/api/v2", routesIndicator);
 app.use("/api/v2", routesProcess);
 app.use("/api/v2", routesAudit);
 
-await admin.createAdminUser();
-await admin.checkAudits();
+admin.createAdminUser();
+admin.checkAudits();
 
 cron.schedule('0 0 * * *', async () => {
   console.log('Running daily audit check at 00:00');
-  await admin.checkAudits();
+  admin.checkAudits();
 });
 
 module.exports = app;

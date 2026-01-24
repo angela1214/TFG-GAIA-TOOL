@@ -1,7 +1,19 @@
 <template>
   <div class="list-header">
-    <h1 class="title">{{ title }}</h1>
-
+    <div style="display: flex;align-items: center;">
+      <h1 class="title">{{ title }}</h1>
+      <b-tooltip
+          v-if="tooltip == 'report'"
+          position="is-right"
+          style="max-width: 100%; margin-left: 5px;margin-bottom:1.5em">
+          <template #content>
+            <div>
+              <span>Reports can only be generated for closed audits</span>
+            </div>
+          </template>
+          <b-icon class="mdi mdi-information-variant-circle-outline icon-info"></b-icon>
+      </b-tooltip>
+    </div>
     <div class="buttons">
       <b-select
         class="custom-per-page"
@@ -65,6 +77,7 @@ export default {
     showRemove: Boolean,
     showImport: Boolean,
     showExport: Boolean,
+    tooltip: String,
   },
   data() {
     return {
@@ -100,6 +113,11 @@ export default {
 
 .buttons {
   margin-bottom: 20px !important;
+}
+
+.title{
+  font-size: 2em;
+  margin-bottom: 0.5em !important;
 }
 
 </style>
