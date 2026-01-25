@@ -16,21 +16,21 @@
         :fields="filteredAuditFields"
       >
         <template #default>
-          <b-field label="Strategic Processes">
+          <b-field  v-if="selectedStrProc.length > 0" label="Strategic Processes">
             <ol class="field-list">
               <li v-for="(proc, i) in selectedStrProc" :key="i">
                 {{ proc.endsWith('.') ? proc : proc + '.' }}
               </li>
             </ol>
           </b-field>
-          <b-field label="Key Processes">
+          <b-field v-if="selectedKeyProc.length > 0" label="Key Processes">
             <ol class="field-list">
               <li v-for="(proc, i) in selectedKeyProc" :key="i">
                 {{ proc.endsWith('.') ? proc : proc + '.' }}
               </li>
             </ol>
           </b-field>
-          <b-field label="Support Processes">
+          <b-field v-if="selectedSuppProc.length > 0" label="Support Processes">
             <ol class="field-list">
               <li v-for="(proc, i) in selectedSuppProc" :key="i">
                 {{ proc.endsWith('.') ? proc : proc + '.' }}
@@ -158,24 +158,19 @@
 
               <div class="selected-box">
                 <div class="tags" style="display: block; margin-top: 0.5em;">
-                  <b-tag 
-                    v-for="(item, index) in selectedStrProc" 
-                    :key="index" 
-                    type="is-info is-light" 
-                    attached
-                    closable
-                    size="is-medium"
-                    aria-close-label="Close tag"
-                    @close="removeStrategicProcess(index)"
+                  <span
+                    v-for="(tag, index) in selectedStrProc"
+                    :key="index"
+                    class="custom-tag"
                   >
-                    <span class="tag-content">{{ item }}</span>
-                  </b-tag>
+                    <span class="tag-text">{{tag}}</span>
+                    <button type="button" class="delete-button" @click="removeStrategicProcess(index)">x</button>
+                  </span>
                 </div>
               </div>
             </div>
             <div style="flex: 1; margin: 5px;">
-              <b-field label="Key business processes" for="key-process"      :type="messageProcKey != '' ? 'is-danger' : ''"
-      :message="messageProcKey">
+              <b-field label="Key business processes" for="key-process" :type="messageProcKey != '' ? 'is-danger' : ''":message="messageProcKey">
                 <b-autocomplete
                   id="key-process"
                   v-model="keyProcess"
@@ -191,18 +186,14 @@
               </b-field>
               <div class="selected-box">
                 <div class="tags" style="display: block; margin-top: 0.5em;">
-                  <b-tag 
-                    v-for="(item, index) in selectedKeyProc" 
-                    :key="index" 
-                    type="is-info is-light" 
-                    attached
-                    closable
-                    size="is-medium"
-                    aria-close-label="Close tag"
-                    @close="removeKeyProcess(index)"
+                  <span
+                    v-for="(tag, index) in selectedKeyProc"
+                    :key="index"
+                    class="custom-tag"
                   >
-                    <span class="tag-content">{{ item }}</span>
-                  </b-tag>
+                    <span class="tag-text">{{tag}}</span>
+                    <button type="button" class="delete-button" @click="removeKeyProcess(index)">x</button>
+                  </span>
                 </div>
               </div>
             </div>
@@ -224,18 +215,14 @@
               </b-field>
               <div class="selected-box">
                 <div class="tags" style="display: block; margin-top: 0.5em;">
-                  <b-tag 
-                    v-for="(item, index) in selectedSuppProc" 
-                    :key="index" 
-                    type="is-info is-light" 
-                    attached
-                    closable
-                    size="is-medium"
-                    aria-close-label="Close tag"
-                    @close="removeSuppProcess(index)"
+                  <span
+                    v-for="(tag, index) in selectedSuppProc"
+                    :key="index"
+                    class="custom-tag"
                   >
-                    <span class="tag-content">{{ item }}</span>
-                  </b-tag>
+                    <span class="tag-text">{{tag}}</span>
+                    <button type="button" class="delete-button" @click="removeSuppProcess(index)">x</button>
+                  </span>
                 </div>
               </div>
             </div>
@@ -730,17 +717,31 @@ export default {
 }
 
 .tags {
-  display: flex;
-  flex-wrap: initial;
-  max-width: 100%;
-  overflow-x: hidden;
+  display: block;
   gap: 0.5em;
 }
 
-
-.tag-content {
-  flex: 1;
-  word-break: break-word;
-  white-space: normal;
+.custom-tag {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.3em;
+  gap: 0.5em;
 }
+
+.tag-text {
+  background-color: #cce6f8f1;
+  padding: 0.25em 0.5em;
+  border-radius: 4px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.delete-button {
+  background: transparent;
+  border: none;
+  color: #666;
+  font-weight: bold;
+  cursor: pointer;
+}
+
 </style>

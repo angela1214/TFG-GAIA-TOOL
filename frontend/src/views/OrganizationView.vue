@@ -35,7 +35,7 @@
     <b-modal
       v-model="isModalActive"
       close-button-aria-label="Close"
-      :can-cancel="['escape','x']"
+      :can-cancel="[]"
     >
       <header class="modal-card-head">
         <p class="modal-card-title">
@@ -67,7 +67,7 @@
       </ShowForm>
 
       <section v-if="action != 'show'" class="modal-card-body" >            
-        <form>
+        <form @submit.prevent>
           <b-loading :is-full-page="false" v-model="isLoading"></b-loading>
           <b-field 
             label="Name *" 
@@ -188,19 +188,16 @@
             </b-input>
           </b-field>
           <div>
-            <label for="osGoals" style="font-weight: 700;">Organization's Strategic Goals *</label>
+            <label style="font-weight: 700;">Organization's Strategic Goals *</label>
             <div class="tags" style="display: block; margin-top: 0.5em;">
-              <b-tag 
-                v-for="(tag, index) in goals" 
-                :key="index" 
-                type="is-succes" 
-                attached
-                closable
-                size="is-medium"
-                aria-close-label="Close tag"
-                @close="removeTag('goal', index)">
-                <span class="tag-content">{{ index+1 }}. {{ tag }}{{ tag.endsWith('.')? '': '.' }}</span>
-              </b-tag>
+              <span
+                v-for="(tag, index) in goals"
+                :key="index"
+                class="custom-tag"
+              >
+                <span class="tag-text">{{ index + 1 }}. {{ tag }}{{ tag.endsWith('.') ? '' : '.' }}</span>
+                <button type="button" class="delete-button" @click="removeTag('goal', index)">x</button>
+              </span>
             </div>
             <div style="display: flex; margin-top: 0.5em;">
               <b-field style="flex: 1"  :type="messageGoals != '' ? 'is-danger' : ''" :message="messageGoals">
@@ -217,19 +214,16 @@
             </div>
           </div>
           <div>
-            <label for="csFactor" style="font-weight: 700;">Critical Success Factors *</label>
+            <label style="font-weight: 700;">Critical Success Factors *</label>
             <div class="tags" style="display: block; margin-top: 0.5em;">
-              <b-tag
-                v-for="(tag, index) in factors" 
-                :key="index" 
-                type="is-succes" 
-                attached
-                closable
-                size="is-medium"
-                aria-close-label="Close tag"
-                @close="removeTag('factor', index)">
-                <span class="tag-content">{{ index+1 }}. {{ tag }}{{ tag.endsWith('.')? '': '.' }}</span>
-              </b-tag>
+              <span
+                v-for="(tag, index) in factors"
+                :key="index"
+                class="custom-tag"
+              >
+                <span class="tag-text">{{ index + 1 }}. {{ tag }}{{ tag.endsWith('.') ? '' : '.' }}</span>
+                <button type="button" class="delete-button" @click="removeTag('factor', index)">x</button>
+              </span>
             </div>
             <div style="display: flex;  margin-top: 0.5em;">
               <b-field style="flex: 1" :type="messageFactors != '' ? 'is-danger' : ''" :message="messageFactors">
@@ -643,24 +637,31 @@ export default {
 }
 
 .tags {
-  margin-bottom: 0em !important;
-  display: flex;
-  flex-wrap: initial;
-  max-width: 100%;
-  overflow-x: hidden;
+  display: block;
   gap: 0.5em;
 }
 
-.tag-content {
-  flex: 1;
-  word-break: break-word;
-  white-space: normal;
+.custom-tag {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.3em;
+  gap: 0.5em;
 }
 
-.show-tag {
-  flex: 1;
-  word-break: break-word;
+.tag-text {
+  background-color: #f0f0f0;
+  padding: 0.25em 0.5em;
+  border-radius: 4px;
   white-space: normal;
+  word-break: break-word;
+}
+
+.delete-button {
+  background: transparent;
+  border: none;
+  color: #666;
+  font-weight: bold;
+  cursor: pointer;
 }
 
 .button-plus {

@@ -51,7 +51,7 @@
     <b-modal
       v-model="isModalActive"
       close-button-aria-label="Close"
-      :can-cancel="['escape','x']"
+      :can-cancel="[]"
     >
       <header class="modal-card-head">
         <p class="modal-card-title">

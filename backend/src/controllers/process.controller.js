@@ -224,7 +224,7 @@ async function update_process(req, res) {
         }
 
         const existingProc = await Processes.findOne({ where: { name, deleted_at: null }});
-        if (existingProc.id !== existingProcess.id) {
+        if (existingProc && existingProc.id !== existingProcess.id) {
             return res.status(406).json({
                 errors: {
                     name: 'Process name already exists'

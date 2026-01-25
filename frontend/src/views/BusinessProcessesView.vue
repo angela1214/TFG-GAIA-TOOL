@@ -35,7 +35,7 @@
     <b-modal 
       v-model="isModalActive" 
       close-button-aria-label="Close" 
-      :can-cancel="['escape', 'x']"
+      :can-cancel="[]"
     >
       <header class="modal-card-head">
         <p class="modal-card-title">
@@ -131,16 +131,23 @@
                 <template v-slot="props" style="display: flex; align-items: center;">
                   <span>{{ props.row.name }}</span>
                   <div style="display: flex; align-items: center;">
-                    <b-select placeholder="Select a critical factor"
-                      style="margin-top: 10px; margin-bottom: 10px; flex: 1;" v-model="props.row.factor"
-                      @input="clickCF(props.row, $event)">
-                      <option v-for="option in filteredFactors" :value="option" :key="option.id">
-                        {{ option.name }}
-                      </option>
-                    </b-select>
-                    <b-button @click="clearSelection(props.row)">
-                      Clear
-                    </b-button>
+                    <b-autocomplete
+                      class="cf-autocomplete"
+                      placeholder="Select a critical factor"
+                      :data="filteredFactors"
+                      field="name"
+                      :value="props.row.factor ? props.row.factor.name : ''"
+                      @select="clickCF(props.row, $event)"
+                      @input="inputStringCF($event)"
+                      clearable
+                      :open-on-focus="true"
+                    >
+                      <template #default="{ option }">
+                        <span class="option-text" :title="option.name">
+                          {{ option.name }}
+                        </span>
+                      </template>
+                    </b-autocomplete>
                   </div>
                 </template>
               </b-table-column>
@@ -218,6 +225,7 @@ export default {
       searchQuery: '', // Búsqueda de indicadores
       factors: null, // Factores disponibles
       filteredFactors: null, // Factores filtrados por organizacion
+      factorHasBeenSelected: false,
       selectedOrganizationId: null,
       selectedOrganizationName: null,
 
@@ -352,10 +360,6 @@ export default {
         console.log(error);
       }
     },
-    clearSelection: function (row) {
-      row.factor = null;
-      this.filteredFactors = this.listFactors();
-    },
     listFactors: function () {
       let filtered = [];
       this.indicatorsSelected.forEach(ind => {
@@ -369,7 +373,24 @@ export default {
         return this.factors;
       }
     },
+    inputStringCF: function(string){
+      this.filteredFactors = this.listFactors();
+      if (this.factorHasBeenSelected){
+        this.factorHasBeenSelected = false;
+        return;
+      }
+      if (string !== ""){
+        this.filteredFactors = this.filteredFactors.filter(factor => (factor.name.toLowerCase().includes(string.toLowerCase())));
+      }
+    },
     clickCF: function (row, factor) {
+      this.factorHasBeenSelected = true;
+      if (!factor || typeof factor !== 'object') {
+        row.factor = null;
+        this.filteredFactors = this.listFactors();
+        return;
+      }
+      row.factor = factor;
       this.messageFactors = '';
       this.selectedOrganizationId = factor.organization;
       this.filteredFactors = this.listFactors();
@@ -764,6 +785,21 @@ ul {
   justify-content: flex-end;
 }
 
+.cf-autocomplete {
+  flex: 1;
+  min-width: 0;
+}
+
+.cf-autocomplete .dropdown-item {
+  max-width: 100%;
+}
+
+.cf-autocomplete .option-text {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 </style>
 

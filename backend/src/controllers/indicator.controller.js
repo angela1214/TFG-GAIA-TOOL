@@ -106,7 +106,7 @@ async function update_indicator(req, res) {
         }
 
         const existingInd = await Indicators.findOne({ where: { name, deleted_at: null }});
-        if (existingInd.id !== indicator.id) {
+        if (existingInd && existingInd.id !== indicator.id) {
             return res.status(406).json({
                 errors: {
                     name: 'Indicator name already exists'
