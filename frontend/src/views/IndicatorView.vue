@@ -422,11 +422,26 @@ export default {
     },
     triggerFileInput(type) {
       this.fileType = type;
+      let message = '';
+      const headers = "<b>name, dimension, formula, goal, measure, frequency</b>";
       if (this.fileType === 'csv') {
-        this.$refs.fileInputCSV.click();
-      } else if (this.fileType === 'excel') {
-        this.$refs.fileInputExcel.click();
+        message = `Make sure the file has these headers: ${headers}. CSV files should use semicolons (;) as separators. If the headers are not exactly like this, the import may not work correctly.`;
+      } else {
+        message = `Make sure the file has these headers: ${headers}. If the headers are not exactly like this, the import may not work correctly.`;
       }
+      this.$buefy.dialog.alert({
+        title: "Warning",
+        message: message,
+        html: true,
+        confirmText: "Select file",
+        onConfirm: () => {
+          if (this.fileType === 'csv') {
+            this.$refs.fileInputCSV.click();
+          } else if (this.fileType === 'excel') {
+            this.$refs.fileInputExcel.click();
+          }
+        }
+      })
     },
     getDate: function() {
       const today = new Date()
