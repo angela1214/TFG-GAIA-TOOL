@@ -49,7 +49,7 @@
           />
         </b-tab-item>
 
-        <b-tab-item label="Pending audits" v-if="!isAdmin">
+        <b-tab-item label="Assigned audits" v-if="!isAdmin">
           <Table
             :data="pendingAudits"
             :columns="columnsPendingAudits"
@@ -225,7 +225,7 @@ export default {
         { icon: 'mdi mdi-eye', event: 'show' },
         { 
           event: 'evaluate',
-          disabledCondition: (row) => (row.state === 'Closed' || row.state === 'Not started'),
+          disabledCondition: (row) => (row.state === 'Closed' || row.state === 'Not started' || row.state === 'Not evaluated'),
           icon: 'mdi mdi-file-document-edit',
         },
       ]
@@ -313,7 +313,7 @@ export default {
     },
     getPendingAudits: async function() {
       try {
-        const response = await axiosInstance.get(`/audits/pending`, {
+        const response = await axiosInstance.get(`/audits/assigned`, {
           params: {
             page: this.pagePending,
             perPage: this.perPage,

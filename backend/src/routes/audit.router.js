@@ -8,7 +8,7 @@ router.get('/audits', checkUser(), auditController.get_audits);
 
 router.get('/audits/mine', checkUserRole('chief_auditor'), auditController.get_my_audits);
 
-router.get('/audits/pending', checkUser(), auditController.get_pending_audits);
+router.get('/audits/assigned', checkUser(), auditController.get_assigned_audits);
 
 router.post('/audits', checkUserRole('chief_auditor'), auditsValidator, auditController.create_audit);
 

@@ -5,6 +5,9 @@ const handleValidation = require('../validators/handleValidations.js');
 const Process = require('../models/process.model.js');
 const ProcessIndicatorFactor = require('../models/process_indicator_factor.model.js');
 const Audits = require('../models/audit.model.js');
+const CalculatedValuesIndicator = require('../models/calculated_value_indicator.model.js');
+const CalculatedValuesProcess = require('../models/calculated_value_process.model.js');
+const CalculatedElementMatrixSaaty = require('../models/calculated_element_matrix_saaty.model.js');
 
 async function get_organizations(req, res) {
 
@@ -187,10 +190,19 @@ async function delete_organization(req, res) {
         let factors = await Factors.findAll({ where: { organization: id }, attributes:['id'], transaction });
         factors = factors.map(f => f.id);
         if (factors.length > 0) {
-            let processes = await ProcessIndicatorFactor.findAll({ where: { factor: factors }, attributes:['process'], transaction });
+            let processes = await ProcessIndicatorFactor.findAll({
+            where: { factor: factors },
+            attributes: ['process'],
+            transaction
+            });
+
             if (processes.length > 0) {
-                processes = [...new Set(processes.map(p => p.process))];
-                await Process.destroy({ where: { id: processes }, transaction });
+            processes = [...new Set(processes.map(p => p.process))];
+            await CalculatedElementMatrixSaaty.destroy({ where: { process: processes }, transaction });
+            await CalculatedValuesProcess.destroy({ where: { process: processes }, transaction });
+            await CalculatedValuesIndicator.destroy({ where: { process: processes }, transaction });
+            await ProcessIndicatorFactor.destroy({ where: { process: processes }, transaction });
+            await Process.destroy({ where: { id: processes }, transaction });
             }
         }
         
@@ -234,11 +246,20 @@ async function delete_organizations(req, res) {
             let factors = await Factors.findAll({ where: { organization: foundIds }, attributes:['id'], transaction });
             factors = factors.map(f => f.id);
             if (factors.length > 0) {
-                let processes = await ProcessIndicatorFactor.findAll({ where: { factor: factors }, attributes:['process'], transaction });
+                let processes = await ProcessIndicatorFactor.findAll({
+                where: { factor: factors },
+                attributes: ['process'],
+                transaction
+                });
+
                 if (processes.length > 0) {
-                    processes = [...new Set(processes.map(p => p.process))];
-                    await Process.destroy({ where: { id: processes }, transaction });
-                }
+                processes = [...new Set(processes.map(p => p.process))];
+                await CalculatedElementMatrixSaaty.destroy({ where: { process: processes }, transaction });
+                await CalculatedValuesProcess.destroy({ where: { process: processes }, transaction });
+                await CalculatedValuesIndicator.destroy({ where: { process: processes }, transaction });
+                await ProcessIndicatorFactor.destroy({ where: { process: processes }, transaction });
+                await Process.destroy({ where: { id: processes }, transaction });
+}
             }
             await Organizations.destroy({ where: { id: foundIds }, transaction });
         }

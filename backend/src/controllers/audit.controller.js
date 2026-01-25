@@ -93,7 +93,7 @@ async function get_my_audits(req, res) {
     }
 }
 
-async function get_pending_audits(req, res) {
+async function get_assigned_audits(req, res) {
     
     const page = req.query.page ? parseInt(req.query.page) : 1;
     const perPage = req.query.perPage ? parseInt(req.query.perPage) : 5;
@@ -110,8 +110,6 @@ async function get_pending_audits(req, res) {
         const { rows: audits, count } = await Audits.findAndCountAll({
             where: { 
                 auditor: user.id,
-                end_date: { [Op.gt]: today },
-                state: 'Pending'
             },
             limit: perPage,
             offset: offset,
@@ -380,13 +378,13 @@ async function delete_audit(req, res) {
 
     const { id } = req.params;
 
+    const transaction = await sequelize.transaction();
+
     try {
         const audit = await Audits.findOne({ where: { id } });
         if (!audit) {
             return res.status(404).json({ error: 'Audit not found' });
         }
-
-        const transaction = await sequelize.transaction();
 
         const auditProcesses = await AuditProcess.findAll({
             where: { audit: id },
@@ -399,7 +397,7 @@ async function delete_audit(req, res) {
         let deletedProcessIds = [];
 
         if (processIds.length > 0) {
-            const deletedProcesses = await Processes.findAll({
+            const deletedProcesses = await Process.findAll({
                 where: {
                     id: processIds,
                     deleted_at: { [Op.not]: null }
@@ -742,7 +740,7 @@ async function get_processes_from_audit(req, res) {
 module.exports = {
     get_audits,
     get_my_audits,
-    get_pending_audits,
+    get_assigned_audits,
     create_audit,
     get_audit,
     delete_audit,

@@ -518,7 +518,13 @@ async function can_remove_process(process) {
     const processInAudits = await AuditProcess.findAll({ where: { process: process.id } });
     const dataValues = processInAudits.map(rel => rel.dataValues);
     if (dataValues.length > 0) {
-        return false;
+        // return false;
+        for (audit_procc of dataValues) {
+            const audit = await Audits.findOne({ where: { id: audit_procc.audit } });
+            if (audit.state !== 'Closed' && audit.state !== 'Not evaluated'){
+                return false;
+            }
+        }
     }
     return true;
 };
