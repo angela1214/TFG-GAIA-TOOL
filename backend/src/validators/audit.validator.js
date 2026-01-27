@@ -21,14 +21,23 @@ const auditsValidator = [
   body('init_date')
     .notEmpty().withMessage('Start date is required.')
     .isISO8601().withMessage('Start date must be a valid date in ISO 8601 format.')
-    .toDate(),
+    .toDate()
+    .custom(initDate => {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (initDate < today) {
+        throw new Error('Start date cannot be in the past.');
+      }
+      return true;
+    }),
 
   body('end_date')
     .notEmpty().withMessage('End date is required.')
     .isISO8601().withMessage('End date must be a valid date in ISO 8601 format.')
     .toDate()
-    .custom((value, { req }) => {
-      if (new Date(value) <= new Date(req.body.init_date)) {
+    .custom((endDate, { req }) => {
+      const initDate = new Date(req.body.init_date);
+      if (endDate <= initDate) {
         throw new Error('End date must be after the start date.');
       }
       return true;

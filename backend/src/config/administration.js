@@ -3,6 +3,7 @@ const User = require("../models/user.model.js");
 const Audits = require("../models/audit.model.js");
 const EmailService = require('../services/mailer');
 const bcrypt = require("bcrypt");
+const { Op } = require('sequelize');
 
 async function createAdminUser() {
   try {
@@ -30,55 +31,66 @@ async function createAdminUser() {
   }
 }
 
-  async function checkAudits() {
+async function checkAudits() {
     try {
-      // Auditorias que empiezan hoy
-      const audits = await Audits.findAll({ where: {init_date : new Date() } });
-      const dataAudits = audits.map(audit => audit.dataValues);
-      if (dataAudits.length > 0) {
-        await Promise.all(
-          dataAudits.map(async (audit) => {
-            if (audit.state === 'Not started') {
-              await Audits.update({ state: 'Pending' }, { where: { id: audit.id } });
-              const auditor = await User.findOne({ where: { id: audit.auditor } });
-              const manager = await User.findOne({ where: { id: audit.manager } });
-              await EmailService.sendAuditInitiationReminder(auditor.email, audit.id, audit.name, audit.init_date, audit.end_date, manager.name);
-            }
+      const now = new Date();
+      const startOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0));
+      const endOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999));
+
+      // Auditorías que empiezan hoy
+      const auditsStartingToday = await Audits.findAll({
+        where: { init_date: { [Op.between]: [startOfDay, endOfDay] } }
+      });
+
+      await Promise.all(auditsStartingToday.map(async audit => {
+        if (audit.state === 'Not started') {
+          await Audits.update({ state: 'Pending' }, { where: { id: audit.id } });
+          const auditor = await User.findOne({ where: { id: audit.auditor } });
+          const manager = await User.findOne({ where: { id: audit.manager } });
+          await EmailService.sendAuditInitiationReminder(
+            auditor.email,
+            audit.id,
+            audit.name,
+            audit.init_date,
+            audit.end_date,
+            manager.name
+          );
+        }
+      }));
+
+      // Auditorías que terminan hoy
+      const auditsEndingToday = await Audits.findAll({
+        where: { end_date: { [Op.between]: [startOfDay, endOfDay] } }
+      });
+
+      await Promise.all(
+        auditsEndingToday.map(async (audit) => {
+          if (audit.state === 'Evaluated') {
+            await Audits.update({ state: 'Closed' }, { where: { id: audit.id } });
+          } else if (audit.state !== 'Closed') {
+            await Audits.update({ state: 'Not evaluated' }, { where: { id: audit.id } });
           }
-        ));
-      }
-      // Auditorias que le quedan 5 días para finalizar
-      const today = new Date();
+          const auditor = await User.findOne({ where: { id: audit.auditor } });
+          const manager = await User.findOne({ where: { id: audit.manager } });
+          await EmailService.sendAuditFinalizationAvertisement(manager.email, audit.id, audit.name);
+          await EmailService.sendAuditFinalizationAvertisement(auditor.email, audit.id, audit.name);
+        })
+      );
+
+      // Auditorías que terminan en 5 días
       const fiveDaysLater = new Date();
-      fiveDaysLater.setDate(today.getDate() + 5);
-      const auditsEndingSoon = await Audits.findAll({ where: { end_date : fiveDaysLater } });
-      const dataAuditsEndingSoon = auditsEndingSoon.map(audit => audit.dataValues);
-      if (dataAuditsEndingSoon.length > 0) {
-        await Promise.all(
-          dataAuditsEndingSoon.map(async (audit) => {
-            const auditor = await User.findOne({ where: { id: audit.auditor } });
-            await EmailService.sendAuditEndingSoonReminder(auditor.email, audit.id, audit.name, audit.end_date);
-          })
-        );
-      }
-      // Auditorias que han finalizado hoy
-      const auditsFinished = await Audits.findAll({ where: { end_date : today } });
-      const dataAuditsFinished = auditsFinished.map(audit => audit.dataValues);
-      if (dataAuditsFinished.length > 0) {
-        await Promise.all(
-          dataAuditsFinished.map( async (audit) => {
-            if (audit.state === 'Evaluated') {
-              await Audits.update({ state: 'Closed' }, { where: { id: audit.id } });
-            } else if (audit.state !== 'Closed') {
-              await Audits.update({ state: 'Not evaluated' }, { where: { id: audit.id } });
-            }
-            const auditor = await User.findOne({ where: { id: audit.auditor } });
-            const manager = await User.findOne({ where: { id: audit.manager } });
-            await EmailService.sendAuditFinalizationAvertisement(manager.email, audit.id, audit.name);
-            await EmailService.sendAuditFinalizationAvertisement(auditor.email, audit.id, audit.name);
-          })
-        );
-      }
+      fiveDaysLater.setUTCDate(fiveDaysLater.getUTCDate() + 5);
+      const startFive = new Date(Date.UTC(fiveDaysLater.getUTCFullYear(), fiveDaysLater.getUTCMonth(), fiveDaysLater.getUTCDate(), 0, 0, 0));
+      const endFive = new Date(Date.UTC(fiveDaysLater.getUTCFullYear(), fiveDaysLater.getUTCMonth(), fiveDaysLater.getUTCDate(), 23, 59, 59, 999));
+
+      const auditsEndingSoon = await Audits.findAll({
+        where: { end_date: { [Op.between]: [startFive, endFive] } }
+      });
+
+      await Promise.all(auditsEndingSoon.map(async audit => {
+        const auditor = await User.findOne({ where: { id: audit.auditor } });
+        await EmailService.sendAuditEndingSoonReminder(auditor.email, audit.id, audit.name, audit.end_date);
+      }));
 
     } catch (error) {
       console.error('Error checking audits:', error);

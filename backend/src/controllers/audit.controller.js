@@ -106,7 +106,6 @@ async function get_assigned_audits(req, res) {
     
     try {
         const user = req.user;
-        const today = new Date();
         const { rows: audits, count } = await Audits.findAndCountAll({
             where: { 
                 auditor: user.id,
@@ -248,9 +247,15 @@ async function create_audit(req, res) {
         }
 
         let state = 'Not started';
+        // Convertimos ambas fechas a YYYY-MM-DD para ignorar horas
+        const initDate = new Date(init_date);
+        const today = new Date();
+        // Convertimos ambas fechas a YYYY-MM-DD para ignorar horas
+        const initDateStr = initDate.toISOString().split('T')[0];
+        const todayStr = today.toISOString().split('T')[0];
 
-        if (init_date <= new Date()) {
-            state = 'Pending';
+        if (initDateStr <= todayStr) {
+        state = 'Pending';
         }
 
         transaction = await sequelize.transaction();
