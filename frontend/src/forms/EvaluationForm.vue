@@ -301,7 +301,7 @@ export default {
         this.organizationName = this.organizations.find(org => org.id === this.organization)?.name || '';
         await this.getIndicatorsProcess(audit.processes);
 
-        if (results) {
+        if (Object.keys(results).length !== 0) {
           this.fillEvaluatedData(results);
           this.activeStep = 2;
           this.finished = true;
@@ -424,19 +424,49 @@ export default {
         }
       }
     },
+    validateIndicatorBusinessRules(indicator) {
+      const real = this.convertToFloat(indicator.real_value)
+      const ideal = this.convertToFloat(indicator.ideal_value)
+      const goal = indicator.goal?.toLowerCase()
+
+      if (goal === 'maximize') {
+        if (ideal === 0) {
+          return `Ideal value of indicator "${this.getIndicatorNameById(indicator.id)}" (goal is to maximize) can't be 0`
+        }
+      }
+      if (goal === 'minimize') {
+        if (real === 0 && ideal !== 0) {
+          return `The real value of indicator "${this.getIndicatorNameById(indicator.id)}" (goal is to minimize) can't be 0 if its ideal value isn't 0.`
+        }
+      }
+
+      return null
+    },
     onNext: async function() {
       var errors = false;
       switch(this.activeStep) {
           case 0:
-            errors = !this.processesAudit.every(process => 
-              process.indicators.every(ind => 
-                ind.hasOwnProperty('real_value') && ind.hasOwnProperty('ideal_value') && 
-                ind.real_value != undefined && ind.ideal_value != undefined && 
-                ind.real_value != '' && ind.ideal_value != '' &&
-                !/[a-zA-Z]/.test(ind.real_value) &&  !/[a-zA-Z]/.test(ind.ideal_value)
-              )
-            );
-            if (!errors) {
+            let errorMessage = null
+
+            for (const process of this.processesAudit) {
+              for (const ind of process.indicators) {
+                if (
+                  ind.real_value === null || ind.real_value === undefined ||
+                  ind.ideal_value === null || ind.ideal_value === undefined ||
+                  isNaN(ind.real_value) || isNaN(ind.ideal_value)
+                ) {
+                  errorMessage = 'Please fill all real and ideal values for indicators with valid values'
+                  break
+                }
+                const businessError = this.validateIndicatorBusinessRules(ind)
+                if (businessError) {
+                  errorMessage = businessError
+                  break
+                }
+              }
+              if (errorMessage) break
+            }
+            if (!errorMessage) {
               this.processesAudit.forEach(proc => {
                 proc.indicators.forEach(ind => {
                   ind.real_value = this.convertToFloat(ind.real_value);
@@ -451,8 +481,9 @@ export default {
                   this.$set(this.matricesSatty, proc.name, matrix);
                 }
               });
+              this.activeStep += 1;
             } else {
-              this.showError('Please fill all real and ideal values for indicators with valid values');
+              this.showError(errorMessage);
             }
             break;
           case 1:
@@ -482,9 +513,17 @@ export default {
             }
             break;
       }
-      if (!errors){
-        this.activeStep += 1;
+    },
+    getIndicatorNameById(indicatorId) {
+      for (const process of this.processesAudit) {
+        const indicator = process.indicators.find(
+          i => String(i.id) === String(indicatorId)
+        )
+        if (indicator) {
+          return indicator.name
+        }
       }
+      return null
     },
     evaluateAudit: async function() {
       try {
@@ -496,6 +535,7 @@ export default {
         this.coefficient = response.data.results.coefficient.toFixed(2);
         this.results = response.data.results.processes;
         this.isLoading = false;
+        this.activeStep +=2;
         this.finished = true;
       } catch(error){
         this.isLoading = false;
@@ -512,7 +552,24 @@ export default {
           break;
         case 400:
           if (error?.response?.data?.error){
-            this.showError(error?.response?.data?.error)
+            if (error?.response?.data?.error.includes("Illegal")){
+              let message = error.response.data.error
+              message = message.split(": ")[1]
+              const indicatorId = message.match(/indicator\s+(\d+)/)?.[1]
+              if (indicatorId) {
+                const indicatorName = this.getIndicatorNameById(indicatorId)
+
+                if (indicatorName) {
+                  message = message.replace(
+                    new RegExp(`indicator\\s+${indicatorId}`),
+                    `indicator "${indicatorName}"`
+                  )
+                }
+              }
+              this.showError(message);
+            } else {
+              this.showError(error?.response?.data?.error)
+            }
           } else {
             this.showError("Please, review evaluation because there are errors")
           }
@@ -528,7 +585,7 @@ export default {
       this.$buefy.snackbar.open({
         message: error,
         type: 'is-danger',
-        duration: 5000,
+        duration: 15000,
       });
     },
     closeEvaluation: function() {

@@ -481,7 +481,7 @@ async function evaluate_audit(req, res) {
                         i.normalized_value = normalized_value;
                     } else {
                         await transaction.rollback();
-                        return res.status(400).json({ error: `Illegal argument: ideal value of indicator ${i.id} can't be 0` });
+                        return res.status(400).json({ error: `Illegal argument: Ideal value of indicator ${i.id} can't be 0` });
                     }
                 } else if (i.goal.toLowerCase() === 'minimize') {
                     if (i.real_value !== 0) {
@@ -489,8 +489,13 @@ async function evaluate_audit(req, res) {
                         if (normalized_value > 1) normalized_value = 1;
                         i.normalized_value = normalized_value;
                     } else {
-                        await transaction.rollback();
-                        return res.status(400).json({ error: `Illegal argument: real value of indicator ${i.id} can't be 0` });
+                        if (i.ideal_value == 0) {
+                            normalized_value = 1;
+                            i.normalized_value = normalized_value;
+                        } else {
+                            await transaction.rollback();
+                            return res.status(400).json({ error: `Illegal argument: The real value of indicator ${i.id} can't be 0 if its ideal value isn't 0.` });
+                        }
                     }
                 }
 
