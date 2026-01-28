@@ -355,7 +355,7 @@ export default {
     getUsers: async function () {
       try {
         const response = await axiosInstance.get(`/users`);
-        this.users = response.data; // No quito al usuario que está creando el proceso de negocio porque me parece innecesario
+        this.users = response.data.filter(user => user.role !== 'evaluator_auditor'); // No quito al usuario que está creando el proceso de negocio porque me parece innecesario
       } catch (error) {
         console.log(error);
       }

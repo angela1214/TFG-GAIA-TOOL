@@ -409,7 +409,7 @@ export default {
         const response = await axiosInstance.get('/users');
         this.allUsers = response.data; // Los usuarios no están paginados por eso no hay que coger el data del data
         if (this.allUsers && this.allUsers.length > 0) {
-          this.users = response.data.filter(user => user.id != this.userId);
+          this.users = response.data.filter(user => user.id != this.userId && user.role !== 'admin' && user.role !== 'chief_auditor');
         }
       } catch (error) {
         error = true;
